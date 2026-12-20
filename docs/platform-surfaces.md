@@ -1,0 +1,93 @@
+# Platform surfaces: shared web layer (v1)
+
+## Implemented in this branch
+
+HabitFlow remains a free, local-only PWA with no mandatory account or third-party
+runtime dependencies. Android, iOS/iPadOS and Windows use the same web application.
+The six **in-app** surfaces are Tasks, History (28 days), Consistency (30 days),
+Streak, Frequency (30 days), and Target. They share category/status filters and an
+optional focused layout. Preferences are saved and included in JSON backups.
+
+Direct actions are available on every surface: confirm/undo check and avoidance
+habits, record quantity, restore a skipped habit, and start/pause a timer. A timer
+uses the same stored session as the full habit card; the compact surface shows
+remaining time, while the card shows elapsed time. Both reconcile on resume.
+
+The platform guide explains installation and limitations. A native browser install
+button appears only after `beforeinstallprompt`. Selecting iPhone/Android/Windows
+changes instructions, not the actual platform or capability detection. An accepted
+prompt is not reported as installed until the browser signals it.
+
+The web manifest provides three shortcuts on browsers that expose them:
+- `/?view=today&focus=1`: focused Tasks surface, all categories/statuses;
+- `/?view=calendar`: calendar and diary;
+- `/?view=stats`: statistics.
+
+Shortcuts only navigate; URL parameters cannot complete habits or start timers.
+The cached app shell supports these navigation URLs offline after preparation.
+Orientation is not locked; safe-area spacing is included for installed use.
+
+## Read-only snapshot contract
+
+`getTodaySurfaceSnapshot()` in `index.html` produces a fresh detached object:
+
+- `schemaVersion: 1`
+- `date`: local calendar day, `YYYY-MM-DD`
+- `generatedAt`: epoch milliseconds
+- `capabilities`: `inAppActions: true`, `nativeWidgets: false`,
+  `healthSync: false`, `backgroundAlarms: false`
+- `habits`: active habits only, each containing identity, category, kind,
+  today's status/quantity/target/progress, current streak, 30 daily statuses,
+  weekday counts, consistency, timer state and allowed action names.
+
+Notes, reflections, notification preferences and the full raw log are deliberately
+excluded. This snapshot is not uploaded, exported, or stored in the service worker.
+No HTTP endpoint, message bridge or global native object is installed.
+
+Statuses: `pending`, `done`, `skipped`, `rest`, `weekly-met`.
+Before creation or outside the schedule, history cells are `rest`; skipped days
+are excluded from consistency/frequency denominators. For flexible weekly goals,
+these metrics describe daily activity rather than weekly goal attainment.
+
+## Validated action boundary
+
+`applySurfaceAction({id, date, type, value?})` accepts:
+- `complete`, `clear`: explicit check/avoidance transitions (not a blind toggle);
+- `quantity`: finite numeric input between zero and the existing maximum;
+- `restore`: restore a skipped day;
+- `start`, `pause`: call the same `runTimerAction` used by full cards.
+
+The handler checks the local date, current habit, archive/schedule/weekly state and
+allowed action list before writing. Stale-day and repeated complete/start actions
+are rejected instead of inadvertently undoing work. Empty/invalid quantities are
+rejected. Overnight reconciliation refreshes the surfaces even without an active
+timer. This is an in-process action contract, **not** a secure cross-app transport.
+
+## Not implemented / next native work
+
+Do not label in-app cards as operating-system widgets. The following require real
+native projects and testing; installation of the PWA alone does not provide them:
+
+| Platform | Additional work |
+| --- | --- |
+| Android | Native shell and durable shared storage; AppWidget/Glance provider; explicit action intents; lifecycle/background reconciliation; Health Connect consent and data mapping |
+| iPhone/iPad | Native iOS host and App Group storage; WidgetKit/App Intents; ActivityKit for Live Activities; HealthKit consent; signing and physical-device testing |
+| Windows | Decide between PWA-only distribution and a packaged Windows application; evaluate Widgets SDK and signing independently |
+| Watches | Dedicated watchOS/Wear OS apps and a deliberate data exchange strategy |
+
+Native widgets cannot read a browser's localStorage directly. A future adapter must
+migrate/bridge the existing data without loss, authenticate its action channel,
+handle concurrent writes and stale revisions, and keep permissions explicit.
+Native renderers must consume the snapshot contract rather than duplicating streak
+logic. None of this is presented as working functionality in the web UI.
+
+All current features remain free. Store accounts, code signing and any future cloud
+service may have operating costs; they are not promised to be free.
+
+## Validation
+
+`npm run test:all` covers existing regressions plus snapshot isolation, preference
+migration, invalid/stale actions, direct quantities, timers across reload, category
+filters, all six renderers, focus mode, platform help, offline shortcut navigation
+and automated accessibility scans. Installation UI is tested in Chromium; this does
+not validate native Safari/Windows installation prompts or physical phone behavior.

@@ -91,3 +91,66 @@ test('timer settlement caps displayed seconds at the goal',t=>{
   w.eval('state.timers.walk={date:todayStr(),seconds:60,start:Date.now()-240000};settleTimer("walk");save()');
   assert.equal(stored(w).timers.walk.seconds,180);assert.equal(stored(w).logs.walk[w.eval('todayStr()')],3);
 });
+test('today snapshot is versioned, detached and excludes private notes',t=>{
+  const w=boot(t,{habits:[habit({category:'health'}),habit({id:'archived',archived:true})],notes:{walk:{'2026-01-01':'PRIVATE'}}});
+  const snapshot=w.eval('getTodaySurfaceSnapshot()');assert.equal(snapshot.schemaVersion,1);assert.equal(snapshot.habits.length,1);
+  assert.equal(snapshot.capabilities.nativeWidgets,false);assert.equal(JSON.stringify(snapshot).includes('PRIVATE'),false);
+  snapshot.habits[0].name='Changed outside';assert.equal(w.eval('state.habits[0].name'),'Sprehod');
+});
+test('all six surfaces render and preferences survive reload',t=>{
+  const w=boot(t,{habits:[habit({category:'health'})]});
+  for(const view of ['tasks','history','score','streak','frequency','target']){
+    change(w,'surfaceView',view);assert.equal(w.document.querySelectorAll('[data-surface-card]').length,1);
+  }
+  change(w,'surfaceCategory','home');assert.ok(w.document.getElementById('quickActions').textContent.includes('Ni navad'));
+  change(w,'surfaceCategory','health');w.document.getElementById('surfaceFocus').click();
+  const next=boot(t,stored(w));assert.equal(next.document.getElementById('surfaceView').value,'target');assert.ok(next.document.body.classList.contains('focus-mode'));
+});
+test('surface actions reject stale dates and duplicate completion without toggling back',t=>{
+  const w=boot(t,{habits:[habit({kind:'avoid'})]});
+  assert.equal(w.eval('applySurfaceAction({id:"walk",date:"2000-01-01",type:"complete"})'),false);
+  assert.equal(w.eval('isDone("walk",todayStr())'),false);
+  assert.equal(w.eval('applySurfaceAction({id:"walk",date:todayStr(),type:"complete"})'),true);
+  assert.equal(w.eval('applySurfaceAction({id:"walk",date:todayStr(),type:"complete"})'),false);
+  assert.equal(w.eval('isDone("walk",todayStr())'),true);
+});
+test('surface actions reject archived, unscheduled and completed weekly goals',t=>{
+  const w=boot(t);
+  w.eval(`state=normalizeState({habits:[{id:'off',name:'Off',target:'custom',weekdays:[(new Date().getDay()+1)%7]},{id:'archived',name:'Archived',archived:true},{id:'weekly',name:'Weekly',target:'w3'}]});
+    const monday=addDays(new Date(),-((new Date().getDay()+6)%7));
+    for(let i=0;i<7;i++){const ds=dstr(addDays(monday,i));if(ds!==todayStr())state.logs.weekly[ds]=true;}`);
+  for(const id of ['off','archived','weekly'])assert.equal(w.eval(`applySurfaceAction({id:'${id}',date:todayStr(),type:'complete'})`),false);
+});
+test('quantity actions validate data and timer surface shares pause/resume with cards',t=>{
+  const w=boot(t,{habits:[habit({kind:'quantity',metricTarget:8}),habit({id:'timer',kind:'timer',metricTarget:3,metricUnit:'min'})]});
+  for(const value of ['','NaN','-1','1000000001'])assert.equal(w.eval(`applySurfaceAction({id:'walk',date:todayStr(),type:'quantity',value:'${value}'})`),false);
+  assert.equal(w.eval(`applySurfaceAction({id:'walk',date:todayStr(),type:'quantity',value:'4'})`),true);
+  assert.equal(w.eval('getTodaySurfaceSnapshot().habits[0].progress'),.5);
+  assert.equal(w.eval(`applySurfaceAction({id:'timer',date:todayStr(),type:'start'})`),true);
+  assert.equal(w.eval(`applySurfaceAction({id:'timer',date:todayStr(),type:'start'})`),false);
+  w.eval(`state.timers.timer.start=Date.now()-61000;applySurfaceAction({id:'timer',date:todayStr(),type:'pause'})`);
+  assert.equal(w.eval('state.timers.timer.start'),0);assert.ok(w.eval('state.logs.timer[todayStr()]')>=1);
+});
+test('surface settings are sanitized and backup merge preserves local display choices',t=>{
+  const w=boot(t);const clean=w.eval(`normalizeState({surfacePrefs:{category:'unknown',view:'invalid',status:'bad',focus:'yes'}})`);
+  assert.equal(clean.surfacePrefs.view,'tasks');assert.equal(clean.surfacePrefs.focus,false);assert.equal(clean.surfacePrefs.category,'');
+  const merged=w.eval(`mergeBackupData(normalizeState({surfacePrefs:{category:'health',view:'history',focus:true}}),normalizeState({surfacePrefs:{view:'score'}}))`);
+  assert.equal(merged.surfacePrefs.view,'history');assert.equal(merged.surfacePrefs.focus,true);
+});
+test('installation guide has platform-specific steps and restores focus',t=>{
+  const w=boot(t);const d=w.document;d.getElementById('installBtn').focus();d.getElementById('installBtn').click();
+  for(const platform of ['ios','android','windows','other']){change(w,'installPlatform',platform);assert.ok(d.querySelectorAll('#installSteps li').length>=2);}
+  assert.ok(d.getElementById('nativeInstall').classList.contains('hidden'));
+  d.getElementById('installClose').click();assert.equal(d.activeElement.id,'installBtn');assert.equal(d.querySelector('.wrap').inert,false);
+});
+test('timer countdown reflects manual completion and zero remaining',t=>{
+  const w=boot(t,{habits:[habit({kind:'timer',metricTarget:3,metricUnit:'min'})]});
+  w.eval('state.logs.walk[todayStr()]=3;renderAll();tickTimers()');
+  assert.equal(w.document.querySelector('[data-surface-clock]').textContent,'0:00');
+  assert.equal(w.eval('getTodaySurfaceSnapshot().habits[0].timer.remainingSeconds'),0);
+});
+test('focused view can open and cancel the existing habit editor',t=>{
+  const w=boot(t,{habits:[habit()],surfacePrefs:{focus:true}});const d=w.document;
+  d.getElementById('surfaceAdd').focus();d.getElementById('surfaceAdd').click();assert.ok(d.getElementById('overlay').classList.contains('open'));
+  d.getElementById('cancelBtn').click();assert.equal(d.activeElement.id,'surfaceAdd');assert.ok(d.body.classList.contains('focus-mode'));
+});

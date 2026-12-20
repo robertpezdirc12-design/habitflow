@@ -138,9 +138,57 @@ try{
     const data=await getState();assert.equal(data.habits.filter(h=>h.archived).length,0);assert.ok(Object.keys(data.logs[data.habits[0].id]).length>=2);
     await page.locator('#layoutChoice').selectOption('rings');
   });
+  await check('Six today surfaces, category filters and direct quantity input',async()=>{
+    await page.locator('#surfaceCategory').selectOption('health');
+    for(const view of ['tasks','history','score','streak','frequency','target']){
+      await page.locator('#surfaceView').selectOption(view);
+      assert.equal(await page.locator('[data-surface-card]').count(),4);
+      await audit(`surface-${view}-light`);
+    }
+    await page.locator('#surfaceCategory').selectOption('work');assert.equal(await page.locator('[data-surface-card]').count(),0);
+    await page.locator('#surfaceCategory').selectOption('health');await page.locator('#surfaceView').selectOption('tasks');
+    const card=page.locator('[data-surface-card]').filter({hasText:'Spij vodo'});
+    await card.locator('input').fill('6');await card.locator('button[type="submit"]').click();
+    const data=await getState(),h=data.habits.find(h=>h.name==='Spij vodo');assert.ok(Object.values(data.logs[h.id]).includes(6));
+    await page.locator('#surfaceStatus').selectOption('pending');assert.equal(await page.locator('[data-surface-card]').count(),2);
+    await page.reload();assert.equal(await page.locator('#surfaceStatus').inputValue(),'pending');
+    await page.locator('#surfaceStatus').selectOption('all');await page.locator('#surfaceCategory').selectOption('');
+  });
+  await check('Focus mode and timer control share the same persisted session',async()=>{
+    await page.evaluate(()=>{const h=state.habits.find(h=>h.kind==='timer');delete state.logs[h.id][todayStr()];delete state.timers[h.id];save();renderAll();});
+    await page.locator('#surfaceFocus').click();assert.equal(await page.locator('#view-today').isVisible(),false);
+    const card=page.locator('[data-surface-card]').filter({hasText:'Umij zobe'});
+    await card.locator('[data-surface-action="start"]').click();await page.reload();
+    assert.ok(await card.locator('[data-surface-action="pause"]').isVisible());
+    await page.evaluate(()=>{const h=state.habits.find(h=>h.kind==='timer');state.timers[h.id].start=Date.now()-61000;});
+    await card.locator('[data-surface-action="pause"]').click();
+    const data=await getState(),h=data.habits.find(h=>h.kind==='timer');assert.ok(Object.values(data.logs[h.id])[0]>=1);assert.equal(data.timers[h.id].start,0);
+    for(const width of [320,768,1440]){await page.setViewportSize({width,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
+    await page.setViewportSize({width:390,height:844});await page.locator('#surfaceView').selectOption('history');await screenshot('today-focus-history');await audit('today-focus-light');
+    await page.locator('#surfaceFocus').click();await page.locator('#surfaceView').selectOption('tasks');
+  });
+  await check('Installation guide is accessible on each supported platform',async()=>{
+    await page.locator('#installBtn').click();
+    for(const platform of ['ios','android','windows','other']){await page.locator('#installPlatform').selectOption(platform);assert.ok(await page.locator('#installSteps li').count()>=2);}
+    assert.equal(await page.locator('#nativeInstall').isVisible(),false);
+    await page.locator('#installPlatform').selectOption('ios');await screenshot('install-ios-guide');await audit('install-guide-light');
+    for(let i=0;i<8;i++){await page.keyboard.press('Tab');assert.ok(await page.evaluate(()=>!!document.activeElement.closest('#installOverlay')));}
+    await page.keyboard.press('Escape');assert.ok(await page.locator('#installBtn').evaluate(e=>e===document.activeElement));
+    await page.locator('#themeBtn').click();await page.locator('#installBtn').click();await audit('install-guide-dark');await page.keyboard.press('Escape');
+  });
   await check('Offline reload serves cached application and retains habits',async()=>{
     await page.evaluate(()=>navigator.serviceWorker.ready);await context.setOffline(true);await page.reload();
     assert.equal(await page.locator('#habitList .habit').count(),4);await screenshot('offline');await context.setOffline(false);
+  });
+  await check('Offline launch shortcuts navigate without completing any habits',async()=>{
+    const before=(await getState()).logs;
+    await context.setOffline(true);
+    await page.goto(url+'/?view=today&focus=1');assert.ok(await page.locator('body').evaluate(e=>e.classList.contains('focus-mode')));
+    await page.goto(url+'/?view=calendar');assert.ok(await page.locator('#view-calendar').isVisible());
+    await page.goto(url+'/?view=stats');assert.ok(await page.locator('#view-stats').isVisible());
+    assert.deepEqual((await getState()).logs,before);
+    const manifest=await page.evaluate(async()=>await (await fetch('/manifest.webmanifest')).json());assert.equal(manifest.shortcuts.length,3);assert.equal(manifest.orientation,'any');
+    await context.setOffline(false);
   });
   await check('No uncaught browser errors',async()=>assert.deepEqual(pageErrors,[]));
   await check('WCAG A/AA automated scans',async()=>{const failed=a11y.filter(a=>a.violations.length);assert.equal(failed.length,0,JSON.stringify(failed));});
