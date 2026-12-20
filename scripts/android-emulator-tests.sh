@@ -22,3 +22,39 @@ REPORT
   exit 1
 fi
 cat "$log"
+
+# These invocations use an explicitly named test and disposable emulator state.
+# am instrument may exit zero even when JUnit fails, so also require its OK summary.
+run_restart_phase() {
+  local phase="$1"
+  local phase_log="${RUNNER_TEMP:-/tmp}/habitflow-restart-${phase}.log"
+  if ! adb shell am instrument -w -r \
+      -e class app.habitflow.mobile.ProcessRestartTest \
+      -e habitflowPhase "$phase" \
+      app.habitflow.mobile.test/androidx.test.runner.AndroidJUnitRunner > "$phase_log" 2>&1; then
+    tail -n 8 "$phase_log" | sed 's/^/::error::/'
+    exit 1
+  fi
+  cat "$phase_log" >> "$log"
+  if ! grep -Eq '^OK \(1 test\)' "$phase_log"; then
+    echo "::error::Restart ${phase} phase did not pass its JUnit assertion."
+    tail -n 7 "$phase_log" | sed 's/^/::error::/'
+    exit 1
+  fi
+}
+run_restart_phase seed
+adb shell am start -W -n app.habitflow.mobile/.MainActivity >> "$log"
+before_pid="$(adb shell pidof app.habitflow.mobile | tr -d '\r')"
+if [ -z "$before_pid" ]; then
+  echo '::error::HabitFlow was not running before the force-stop test.'
+  exit 1
+fi
+adb shell am force-stop app.habitflow.mobile
+after_pid="$(adb shell pidof app.habitflow.mobile | tr -d '\r' || true)"
+if [ -n "$after_pid" ]; then
+  echo '::error::HabitFlow still has a process after force-stop.'
+  exit 1
+fi
+printf '\nVerified force-stop: running PID %s -> no process\n' "$before_pid" | tee -a "$log"
+run_restart_phase verify
+printf 'Restart verification passed: saved habit and running Pomodoro deadline restored.\n' | tee -a "$log"

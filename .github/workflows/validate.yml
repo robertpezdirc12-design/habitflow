@@ -158,5 +158,6 @@ jobs:
             android/app/build/reports/androidTests/
             android/app/build/outputs/androidTest-results/
             ${{ runner.temp }}/habitflow-emulator.log
+            ${{ runner.temp }}/habitflow-restart-*.log
           if-no-files-found: warn
           retention-days: 7
