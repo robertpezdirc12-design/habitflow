@@ -1884,7 +1884,8 @@ async function exportDocument(blob,filename){
     const base64=await new Promise((resolve,reject)=>{
       const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=()=>reject(new Error("Branje izvoza ni uspelo."));reader.readAsDataURL(blob);
     });
-    nativeFilesPlugin=nativeFilesPlugin||window.Capacitor.registerPlugin("HabitFiles");
+    nativeFilesPlugin=nativeFilesPlugin||window.Capacitor.Plugins?.HabitFiles||window.Capacitor.registerPlugin?.("HabitFiles");
+    if(typeof nativeFilesPlugin?.saveDocument!=="function")throw new Error("Androidov modul za izvoz ni na voljo. Uporabi popolno različico aplikacije.");
     const result=await nativeFilesPlugin.saveDocument({filename,mime:blob.type.split(";")[0],base64});
     showToast(result.cancelled?"Izvoz je preklican.":"Datoteka je shranjena.",result.cancelled?"info":"success");
     return !result.cancelled;
