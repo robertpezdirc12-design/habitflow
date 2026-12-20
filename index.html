@@ -40,7 +40,11 @@
     --shadow:0 10px 30px rgba(30,40,80,.10);
   }
   *{margin:0;padding:0;box-sizing:border-box}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
   html{scroll-behavior:smooth}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .field input:focus-visible{outline:3px solid var(--accent)!important;outline-offset:2px}
   body{
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
     background:var(--bg); color:var(--text); min-height:100vh;
@@ -101,6 +105,8 @@
   .quick-week{display:flex;gap:4px;margin-top:6px}
   .quick-day{width:9px;height:9px;border-radius:3px;background:var(--line);border:1px solid transparent}
   .quick-day.is-done{background:var(--quick-color,var(--green))}
+  .quick-day.is-rest-day{background:transparent;border-color:var(--line);opacity:.45}
+  .quick-day.is-skipped{background:rgba(160,108,255,.55);border-color:rgba(160,108,255,.75)}
   .quick-day.is-today{outline:1px solid var(--text);outline-offset:1px}
   .quick-action-btn{min-width:76px;min-height:36px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card2);color:var(--text);font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
   .quick-action-btn:hover{border-color:var(--accent)}
@@ -131,8 +137,10 @@
   .habit-extra{margin-top:9px;display:flex;flex-direction:column;gap:7px}
   .metric-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
   .metric-row input{width:88px;padding:7px 9px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:inherit}
-  .note-toggle,.note-save,.metric-save{border:1px solid var(--line);border-radius:9px;background:var(--card2);color:var(--text);padding:7px 10px;cursor:pointer;font:inherit;font-size:12px}
+  .note-toggle,.note-save,.metric-save,.skip-text-btn{border:1px solid var(--line);border-radius:9px;background:var(--card2);color:var(--text);padding:7px 10px;cursor:pointer;font:inherit;font-size:12px}
   .note-toggle:hover,.note-save:hover,.metric-save:hover{border-color:var(--accent)}
+  .skip-text-btn{border-color:rgba(160,108,255,.35);color:#c5a3ff;background:rgba(160,108,255,.07)}
+  .skip-text-btn:hover{border-color:#a06cff}
   .note-editor{display:flex;flex-direction:column;gap:6px}
   .note-editor textarea{width:100%;min-height:62px;resize:vertical;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:inherit;font-size:13px}
   .history-item{padding:13px 0;border-top:1px solid var(--line)}
@@ -142,7 +150,27 @@
   .history-control button{border:1px solid var(--line);border-radius:9px;background:var(--card2);color:var(--text);padding:8px 11px;cursor:pointer;font:inherit}
   .history-note{width:100%;min-height:58px;resize:vertical;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:inherit;font-size:13px}
   .history-empty{font-size:13px;color:var(--muted);padding:12px 0}
+  .history-status{font-size:11px;color:var(--muted);margin:5px 0}
+  .history-skip{border:1px solid rgba(160,108,255,.4);border-radius:9px;background:rgba(160,108,255,.08);color:#c5a3ff;padding:7px 10px;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+  .history-skip:hover{border-color:#a06cff}
+  .daily-reflection{padding:16px;margin:4px 0 18px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(135deg,var(--card),var(--card2))}
+  .reflection-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:13px}
+  .reflection-head h4{font-size:14px}
+  .reflection-head p{font-size:11px;color:var(--muted);margin-top:4px}
+  .reflection-head>span{font-size:10px;color:var(--accent);font-weight:700;text-transform:capitalize;white-space:nowrap}
+  .mood-picker{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-bottom:13px}
+  .mood-picker button{min-width:0;min-height:60px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;border:1px solid var(--line);border-radius:12px;background:var(--bg2);color:var(--muted);cursor:pointer;transition:.16s}
+  .mood-picker button:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .mood-picker button[aria-pressed="true"]{border-color:var(--accent);background:rgba(108,140,255,.14);color:var(--text);box-shadow:0 0 0 2px rgba(108,140,255,.12)}
+  .mood-picker button span{font-size:21px;line-height:1}
+  .mood-picker button small{font:inherit;font-size:10px}
+  .reflection-label{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px}
+  #reflectionNote{width:100%;min-height:68px;resize:vertical;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg2);color:var(--text);font:inherit;font-size:13px}
+  #reflectionNote:focus{outline:2px solid rgba(108,140,255,.28);border-color:var(--accent)}
+  .reflection-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}
+  .reflection-footer span{font-size:10px;color:var(--muted)}
   .streak{color:#ffb020;font-weight:700}
+  .habit-category{display:inline-block;padding:2px 6px;border:1px solid var(--line);border-radius:999px;color:var(--accent);font-size:9px;font-weight:700;vertical-align:1px}
   .habit-actions{display:flex;gap:6px;align-items:center}
   .mini-btn{width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--muted);cursor:pointer;font-size:14px;transition:.15s}
   .mini-btn:hover{color:var(--text);border-color:var(--accent)}
@@ -188,9 +216,89 @@
   .badge-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
   .badge{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border:1px solid var(--line);border-radius:99px;color:var(--muted);font-size:11px;background:var(--card)}
   .badge.earned{color:#ffd166;border-color:#755c22;background:rgba(255,193,7,.08)}
+  .hs-row{align-items:flex-start}
+  .hs-main{flex:1;min-width:0}
+  .hs-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .hs-detail{flex:0 0 auto;align-self:center;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--accent);padding:9px 11px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:.2s}
+  .hs-detail:hover{border-color:var(--accent);background:rgba(108,140,255,.08)}
+  .detail-overlay{position:fixed;inset:0;z-index:70;display:none;place-items:center;padding:18px;background:rgba(5,8,15,.72);backdrop-filter:blur(7px)}
+  .detail-overlay.open{display:grid}
+  .detail-dialog{width:min(100%,720px);max-height:min(92vh,900px);overflow:auto;background:var(--bg2);border:1px solid var(--line);border-radius:24px;padding:22px;box-shadow:var(--shadow);animation:pop .24s ease both;outline:none}
+  .detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}
+  .detail-title-wrap{display:flex;align-items:center;gap:13px;min-width:0}
+  .detail-icon{width:52px;height:52px;flex:0 0 auto;display:grid;place-items:center;border-radius:16px;background:var(--card2);font-size:26px}
+  .detail-eyebrow{font-size:10px;letter-spacing:.14em;font-weight:800;color:var(--accent);margin-bottom:4px}
+  .detail-title{font-size:21px;line-height:1.2;overflow-wrap:anywhere}
+  .detail-sub{font-size:12px;color:var(--muted);margin-top:4px}
+  .detail-close{flex:0 0 auto;width:38px;height:38px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font-size:22px;cursor:pointer}
+  .detail-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:12px}
+  .detail-kpi{padding:13px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);min-width:0}
+  .detail-kpi-value{font-size:23px;font-weight:800;letter-spacing:-.04em}
+  .detail-kpi-label{font-size:10px;color:var(--muted);margin-top:3px;line-height:1.35}
+  .detail-panel{padding:16px;border:1px solid var(--line);border-radius:17px;background:var(--card);margin-top:11px}
+  .detail-panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+  .detail-panel-head h3{font-size:14px}
+  .detail-panel-head p{font-size:11px;color:var(--muted);margin-top:3px}
+  .month-nav{display:flex;align-items:center;gap:8px}
+  .month-nav strong{font-size:12px;min-width:104px;text-align:center;text-transform:capitalize}
+  .month-nav button{width:30px;height:30px;border:1px solid var(--line);border-radius:9px;background:var(--card2);color:var(--text);font-size:16px;cursor:pointer}
+  .month-nav button:disabled{opacity:.35;cursor:not-allowed}
+  .detail-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+  .detail-weekday{text-align:center;color:var(--muted);font-size:10px;font-weight:700;padding:3px 0}
+  .detail-day{aspect-ratio:1;min-height:34px;border:1px solid transparent;border-radius:10px;background:var(--card2);color:var(--muted);font:inherit;font-size:12px;cursor:pointer;position:relative}
+  .detail-day:hover{border-color:var(--accent)}
+  .detail-day.is-done{background:rgba(61,220,132,.17);color:var(--green);font-weight:800}
+  .detail-day.is-partial{background:rgba(108,140,255,.19);color:var(--accent);font-weight:800}
+  .detail-day.is-future{opacity:.35;cursor:default}
+  .detail-day.is-rest-day{opacity:.38;border-style:dashed}
+  .detail-day.is-skipped{background:rgba(160,108,255,.2);color:#c5a3ff;font-weight:800}
+  .detail-day.is-selected{outline:2px solid var(--accent);outline-offset:1px}
+  .detail-day.is-today::after{content:"";position:absolute;bottom:4px;left:50%;width:3px;height:3px;border-radius:50%;background:currentColor;transform:translateX(-50%)}
+  .detail-day.is-empty{background:transparent;pointer-events:none}
+  .detail-day-legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:10px;margin-top:10px}
+  .legend-mark{width:9px;height:9px;display:inline-block;border-radius:3px;margin-right:4px;background:var(--card2)}
+  .legend-mark.done{background:rgba(61,220,132,.55)}
+  .legend-mark.partial{background:rgba(108,140,255,.55)}
+  .legend-mark.rest{background:transparent;border:1px dashed var(--muted)}
+  .legend-mark.skipped{background:rgba(160,108,255,.6)}
+  .detail-day-note{border-top:1px solid var(--line);margin-top:13px;padding-top:12px;display:flex;gap:10px;align-items:flex-start}
+  .detail-day-note-icon{font-size:18px}
+  .detail-day-note strong{display:block;font-size:12px}
+  .detail-day-note p{font-size:12px;color:var(--muted);line-height:1.5;margin-top:3px;overflow-wrap:anywhere}
+  .detail-trend{height:108px;display:flex;align-items:flex-end;gap:4px;padding:8px 0 20px;position:relative}
+  .trend-bar-wrap{flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center;position:relative;min-width:0}
+  .trend-bar{width:min(100%,11px);min-height:3px;border-radius:4px 4px 2px 2px;background:linear-gradient(180deg,var(--accent),var(--accent2));opacity:.9}
+  .trend-bar.is-done{background:linear-gradient(180deg,#3ddc84,#22a861)}
+  .trend-bar.is-future{opacity:.12}
+  .trend-bar.is-rest-day{opacity:.12;background:var(--line)}
+  .trend-bar.is-skipped{opacity:.2;background:#a06cff}
+  .trend-label{position:absolute;bottom:-17px;font-size:8px;color:var(--muted);white-space:nowrap}
+  .detail-trend-legend{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;margin-top:6px}
+  .detail-empty{padding:18px 10px;text-align:center;color:var(--muted);font-size:13px}
+  .weekday-picker{display:flex;gap:7px;flex-wrap:wrap}
+  .weekday-choice{display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card2);color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;user-select:none}
+  .weekday-choice:has(input:checked){color:var(--text);border-color:var(--accent);background:rgba(108,140,255,.14)}
+  .weekday-choice input{accent-color:var(--accent);margin:0}
+  .weekday-help{font-size:11px;color:var(--muted);margin-top:7px}
   .quick-start{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:18px}
   .quick-btn{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);padding:9px 12px;font-size:13px;cursor:pointer;transition:.2s}
   .quick-btn:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .template-area{margin-top:26px;text-align:left}
+  .template-area h4{color:var(--text);font-size:14px;margin-bottom:4px}
+  .template-area>p{font-size:12px;line-height:1.5;margin-bottom:11px}
+  .template-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px}
+  .template-card{display:flex;gap:10px;align-items:flex-start;width:100%;padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--card);color:var(--text);text-align:left;cursor:pointer;font:inherit;transition:.18s}
+  .template-card:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .template-card-icon{font-size:22px;line-height:1.2}
+  .template-card-copy{min-width:0}
+  .template-card-copy strong{display:block;font-size:12px}
+  .template-card-copy small{display:block;margin-top:3px;color:var(--muted);font-size:10px;line-height:1.4}
+  .template-card-copy em{display:block;margin-top:7px;color:var(--accent);font-size:10px;font-style:normal;font-weight:700}
+  .habit-controls{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+  .habit-control{display:flex;flex-direction:column;gap:5px;min-width:170px;flex:1;color:var(--muted);font-size:11px;font-weight:700}
+  .habit-control input,.habit-control select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font:inherit;font-size:13px}
+  .habit-filter-empty{padding:20px 14px;border:1px dashed var(--line);border-radius:13px;color:var(--muted);text-align:center;font-size:13px}
+  .habit-filter-empty button{margin-left:5px;border:0;background:none;color:var(--accent);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
 
   /* ---------- FAB + modal ---------- */
   .fab{
@@ -233,12 +341,39 @@
 
   footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:36px}
   footer button{background:none;border:none;color:var(--accent);cursor:pointer;font-size:12.5px;text-decoration:underline}
+  .toast{position:fixed;right:22px;bottom:92px;z-index:120;display:none;align-items:center;gap:14px;width:min(420px,calc(100vw - 32px));padding:13px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);box-shadow:var(--shadow);font-size:13px;line-height:1.45}
+  .toast.is-visible{display:flex;animation:pop .2s ease both}
+  .toast[data-type="success"]{border-color:rgba(61,220,132,.45)}
+  .toast[data-type="error"]{border-color:rgba(255,107,107,.65)}
+  .toast-close{flex:0 0 auto;width:28px;height:28px;border:1px solid var(--line);border-radius:8px;background:var(--card2);color:var(--muted);font-size:18px;cursor:pointer}
   canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:100}
 
   @media(max-width:560px){
     .habit-icon{width:44px;height:44px;font-size:22px}
     .check-btn{width:46px;height:46px}
     .hero .pct{font-size:28px}
+    .detail-overlay{padding:8px}
+    .detail-dialog{padding:16px;border-radius:20px;max-height:96vh}
+    .detail-icon{width:44px;height:44px;font-size:22px;border-radius:13px}
+    .detail-title{font-size:18px}
+    .detail-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .detail-panel{padding:13px}
+    .detail-day{min-height:32px;border-radius:8px}
+    .daily-reflection{padding:13px}
+    .mood-picker{gap:4px}
+    .mood-picker button{min-height:54px;border-radius:10px}
+    .mood-picker button small{font-size:9px}
+    .reflection-footer{align-items:flex-end}
+    .hs-row{flex-wrap:wrap;gap:9px}
+    .hs-row .ic{align-self:flex-start}
+    .hs-main{width:calc(100% - 40px)}
+    .hs-top{flex-direction:column;gap:3px}
+    .hs-row .vals{text-align:left}
+    .hs-detail{width:100%;margin-left:32px}
+  }
+  @media(prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
   }
 </style>
 </head>
@@ -254,10 +389,10 @@
       </div>
     </div>
     <div class="header-actions">
-      <button class="icon-btn" id="themeBtn" title="Tema">🌙</button>
-      <button class="icon-btn" id="exportBtn" title="Izvozi podatke">⬇️</button>
-      <button class="icon-btn" id="importBtn" title="Uvozi podatke">⬆️</button>
-      <button class="icon-btn" id="shareBtn" title="Deli HabitFlow">🔗</button>
+      <button class="icon-btn" id="themeBtn" title="Tema" aria-label="Vklopi svetlo temo">🌙</button>
+      <button class="icon-btn" id="exportBtn" title="Izvozi podatke" aria-label="Izvozi podatke">⬇️</button>
+      <button class="icon-btn" id="importBtn" title="Uvozi podatke" aria-label="Uvozi podatke">⬆️</button>
+      <button class="icon-btn" id="shareBtn" title="Deli HabitFlow" aria-label="Deli HabitFlow">🔗</button>
       <button class="icon-btn" id="installBtn" title="Namesti HabitFlow" aria-label="Namesti HabitFlow">📲</button>
       <input type="file" id="importFile" accept=".json" class="hidden">
     </div>
@@ -269,10 +404,10 @@
         <h2 id="greeting">Pozdravljen! 👋</h2>
         <div class="date" id="todayLabel"></div>
       </div>
-      <div class="pct"><span id="pctNum">0</span><small>% danes</small></div>
+      <div class="pct"><span id="pctNum">0</span><small id="pctSuffix">% danes</small></div>
     </div>
     <div class="bar"><div id="pctBar"></div></div>
-    <div class="msg" id="heroMsg"></div>
+    <div class="msg" id="heroMsg" aria-live="polite"></div>
   </section>
 
   <section class="quick-panel" aria-labelledby="quickPanelTitle">
@@ -283,20 +418,31 @@
     <div class="quick-list" id="quickActions"></div>
   </section>
 
-  <nav class="tabs">
-    <button class="tab active" data-view="today">✅ Danes</button>
-    <button class="tab" data-view="calendar">🗓️ Koledar</button>
-    <button class="tab" data-view="stats">📊 Statistika</button>
+  <nav class="tabs" role="tablist" aria-label="Pogledi v HabitFlow">
+    <button class="tab active" id="tab-today" role="tab" aria-selected="true" aria-controls="view-today" data-view="today" tabindex="0">✅ Danes</button>
+    <button class="tab" id="tab-calendar" role="tab" aria-selected="false" aria-controls="view-calendar" data-view="calendar" tabindex="-1">🗓️ Koledar</button>
+    <button class="tab" id="tab-stats" role="tab" aria-selected="false" aria-controls="view-stats" data-view="stats" tabindex="-1">📊 Statistika</button>
   </nav>
 
   <!-- TODAY -->
-  <main id="view-today">
+  <main id="view-today" role="tabpanel" aria-labelledby="tab-today" tabindex="0">
+    <div class="habit-controls hidden" id="habitControls">
+      <label class="habit-control" for="habitSearch">Poišči navado<input type="search" id="habitSearch" placeholder="Začni pisati ime…" autocomplete="off"></label>
+      <label class="habit-control" for="habitSort">Razvrsti seznam<select id="habitSort"><option value="default">Moj vrstni red</option><option value="pending">Nedokončane najprej</option><option value="name">Ime A–Ž</option><option value="streak">Najdaljši trenutni niz</option></select></label>
+      <label class="habit-control" for="habitCategoryFilter">Kategorija<select id="habitCategoryFilter"><option value="">Vse kategorije</option><option value="health">Zdravje</option><option value="wellbeing">Dobro počutje</option><option value="learning">Učenje</option><option value="work">Delo</option><option value="home">Dom</option><option value="personal">Osebno</option></select></label>
+      <span id="habitFilterStatus" class="sr-only" aria-live="polite"></span>
+    </div>
     <div id="habitList"></div>
     <div class="empty hidden" id="emptyState">
       <div class="big">🌱</div>
       <h3>Še nimaš nobene navade</h3>
       <p>Dodaj prvo navado in začni graditi svojo verigo.<br>Že 2 minuti na dan štejejo!</p>
       <div id="quickStart" class="quick-start"></div>
+      <section class="template-area" aria-labelledby="templateTitle">
+        <h4 id="templateTitle">Ali začni s pripravljenim paketom?</h4>
+        <p>Izberi sklop navad, ki ga lahko pozneje poljubno prilagodiš.</p>
+        <div class="template-grid" id="habitTemplates"></div>
+      </section>
     </div>
     <section class="panel" style="margin-top:18px">
       <h3>🔔 Dnevni opomnik</h3>
@@ -311,7 +457,7 @@
   </main>
 
   <!-- CALENDAR -->
-  <main id="view-calendar" class="hidden">
+  <main id="view-calendar" class="hidden" role="tabpanel" aria-labelledby="tab-calendar" tabindex="0">
     <div class="panel">
       <h3>🔥 Zadnjih 26 tednov</h3>
       <div class="sub">Vsaka kvadratka je en dan — temnejša, bolj si opravil.</div>
@@ -328,16 +474,29 @@
       <div class="sub">Izberi dan za pregled ali popravek opravljenih navad, količin in opomb.</div>
       <label for="historyDate" style="font-size:13px;color:var(--muted)">Datum:</label>
       <input id="historyDate" type="date" style="margin:0 0 14px 8px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:inherit">
+      <section class="daily-reflection" aria-labelledby="reflectionTitle">
+        <div class="reflection-head"><div><h4 id="reflectionTitle">Kako si se počutil?</h4><p>Majhen dnevni razmislek — shrani se samo v tvojem brskalniku.</p></div><span id="reflectionDateLabel"></span></div>
+        <div class="mood-picker" id="moodPicker" role="group" aria-label="Izberi počutje za izbrani dan">
+          <button type="button" data-mood="1" aria-pressed="false"><span>😞</span><small>Težko</small></button>
+          <button type="button" data-mood="2" aria-pressed="false"><span>😕</span><small>Slabo</small></button>
+          <button type="button" data-mood="3" aria-pressed="false"><span>😐</span><small>V redu</small></button>
+          <button type="button" data-mood="4" aria-pressed="false"><span>🙂</span><small>Dobro</small></button>
+          <button type="button" data-mood="5" aria-pressed="false"><span>😄</span><small>Odlično</small></button>
+        </div>
+        <label for="reflectionNote" class="reflection-label">Kaj je danes najbolj vplivalo na tvoje počutje?</label>
+        <textarea id="reflectionNote" maxlength="500" placeholder="Zapiši misel, dogodek ali majhno zmago…"></textarea>
+        <div class="reflection-footer"><span id="reflectionStatus" aria-live="polite">Izberi počutje ali zapiši opombo.</span><button class="note-save" id="saveReflection">Shrani razmislek</button></div>
+      </section>
       <div id="historyList"></div>
     </div>
   </main>
 
   <!-- STATS -->
-  <main id="view-stats" class="hidden">
+  <main id="view-stats" class="hidden" role="tabpanel" aria-labelledby="tab-stats" tabindex="0">
     <div class="stats-grid" id="statsGrid"></div>
     <div class="panel">
       <h3>🏆 Po navadah</h3>
-      <div class="sub">Serije, skupni odkliki in uspešnost.</div>
+      <div class="sub">Nizi, doslednost in podrobni dnevnik vsake navade.</div>
       <div class="habit-stats" id="habitStats"></div>
     </div>
   </main>
@@ -350,36 +509,62 @@
 <button class="fab" id="addBtn">＋ Dodaj navado</button>
 
 <!-- MODAL -->
-<div class="overlay" id="overlay">
-  <div class="modal">
+<div class="overlay" id="overlay" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
     <h3 id="modalTitle">Nova navada</h3>
     <div class="field">
-      <label>Ime navade</label>
+      <label for="fName">Ime navade</label>
       <input type="text" id="fName" placeholder="npr. Preberi 10 strani" maxlength="60">
     </div>
     <div class="field">
+      <label for="fCategory">Kategorija (neobvezno)</label>
+      <select id="fCategory">
+        <option value="">Brez kategorije</option>
+        <option value="health">Zdravje</option>
+        <option value="wellbeing">Dobro počutje</option>
+        <option value="learning">Učenje</option>
+        <option value="work">Delo</option>
+        <option value="home">Dom</option>
+        <option value="personal">Osebno</option>
+      </select>
+    </div>
+    <div class="field">
       <label>Ikona</label>
-      <div class="pick-row" id="iconPick"></div>
+      <div class="pick-row" id="iconPick" role="group" aria-label="Izberi ikono navade"></div>
     </div>
     <div class="field">
       <label>Barva</label>
-      <div class="pick-row" id="colorPick"></div>
+      <div class="pick-row" id="colorPick" role="group" aria-label="Izberi barvo navade"></div>
     </div>
     <div class="field">
       <label>Količinski cilj ob opravljanju (neobvezno)</label>
       <div style="display:flex;gap:8px">
-        <input type="number" id="fMetricTarget" min="0" step="any" placeholder="npr. 10" style="width:42%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:15px;outline:none">
-        <input type="text" id="fMetricUnit" maxlength="16" placeholder="enota, npr. strani" style="flex:1;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:15px;outline:none">
+        <input type="number" id="fMetricTarget" aria-label="Količinski cilj" min="0" max="1000000000" step="any" placeholder="npr. 10" style="width:42%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:15px;outline:none">
+        <input type="text" id="fMetricUnit" aria-label="Enota merjenja" maxlength="16" placeholder="enota, npr. strani" style="flex:1;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:15px;outline:none">
       </div>
       <div style="font-size:11px;color:var(--muted);margin-top:5px">Pri beleženju vneseš dejansko količino — npr. prebranih strani, minut ali kozarcev.</div>
     </div>
     <div class="field">
-      <label>Pogostost</label>
+      <label for="fTarget">Pogostost</label>
       <select id="fTarget">
         <option value="daily">Vsak dan</option>
         <option value="w3">3× na teden</option>
         <option value="w5">5× na teden</option>
+        <option value="custom">Izbrani dnevi</option>
       </select>
+    </div>
+    <div class="field hidden" id="weekdayField">
+      <label>Načrtovani dnevi</label>
+      <div class="weekday-picker" id="weekdayPicker">
+        <label class="weekday-choice"><input type="checkbox" name="fWeekday" value="1"> Pon</label>
+        <label class="weekday-choice"><input type="checkbox" name="fWeekday" value="2"> Tor</label>
+        <label class="weekday-choice"><input type="checkbox" name="fWeekday" value="3"> Sre</label>
+        <label class="weekday-choice"><input type="checkbox" name="fWeekday" value="4"> Čet</label>
+        <label class="weekday-choice"><input type="checkbox" name="fWeekday" value="5"> Pet</label>
+        <label class="weekday-choice"><input type="checkbox" name="fWeekday" value="6"> Sob</label>
+        <label class="weekday-choice"><input type="checkbox" name="fWeekday" value="0"> Ned</label>
+      </div>
+      <div class="weekday-help" id="weekdayHelp" aria-live="polite">Izberi dneve, ko se navada pričakuje. Prosti dnevi ne prekinejo niza.</div>
     </div>
     <div class="modal-actions">
       <button class="btn ghost" id="cancelBtn">Prekliči</button>
@@ -389,6 +574,26 @@
   </div>
 </div>
 
+<div class="detail-overlay" id="habitDetailOverlay" aria-hidden="true">
+  <section class="detail-dialog" id="habitDetailDialog" role="dialog" aria-modal="true" aria-labelledby="detailTitle" tabindex="-1">
+    <header class="detail-head">
+      <div class="detail-title-wrap">
+        <div class="detail-icon" id="detailIcon" aria-hidden="true">🌱</div>
+        <div>
+          <div class="detail-eyebrow">NAPREDEK NAVADE</div>
+          <h2 class="detail-title" id="detailTitle">Navada</h2>
+          <p class="detail-sub" id="detailSub"></p>
+        </div>
+      </div>
+      <button class="detail-close" id="detailClose" aria-label="Zapri podrobnosti">×</button>
+    </header>
+    <div id="detailBody"></div>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true">
+  <span id="toastMessage"></span><button class="toast-close" id="toastClose" type="button" aria-label="Zapri obvestilo">×</button>
+</div>
 <canvas id="confetti"></canvas>
 
 <script>
@@ -397,6 +602,14 @@
 const LS_KEY = "habitflow_v1";
 const ICONS = ["💧","📚","🏃","🧘","✍️","💪","🥗","😴","🎸","🧠","🚭","🦷","🌿","🎨","💻","🙏","🚶","🍎","🧹","📵"];
 const COLORS = ["#6c8cff","#3ddc84","#ffb020","#ff6b6b","#a06cff","#ff8fab","#4cc9f0","#f72585"];
+const MOODS={1:{emoji:"😞",label:"Težko"},2:{emoji:"😕",label:"Slabo"},3:{emoji:"😐",label:"V redu"},4:{emoji:"🙂",label:"Dobro"},5:{emoji:"😄",label:"Odlično"}};
+const MAX_METRIC=1e9;
+const HABIT_CATEGORIES=[
+  {id:"health",label:"Zdravje"},{id:"wellbeing",label:"Dobro počutje"},
+  {id:"learning",label:"Učenje"},{id:"work",label:"Delo"},
+  {id:"home",label:"Dom"},{id:"personal",label:"Osebno"}
+];
+function categoryLabel(id){return HABIT_CATEGORIES.find(category=>category.id===id)?.label||"";}
 const QUOTES = [
   "Ne šteje, koliko delaš — šteje, da delaš vsak dan.",
   "Motivacija te začne, navada te obdrži.",
@@ -411,96 +624,277 @@ const QUICK_START = [
   {name:"Sprehod 20 minut",icon:"🚶",target:"w3"},
   {name:"5 minut raztezanja",icon:"🧘",target:"daily"}
 ];
+const TEMPLATE_SETS=[
+  {name:"Jutranji začetek",icon:"🌅",description:"Nežen začetek dneva z vodo, raztezanjem in načrtom.",habits:[
+    {name:"Spij kozarec vode",icon:"💧",target:"daily",category:"health",metricTarget:1,metricUnit:"kozarec"},
+    {name:"5 minut raztezanja",icon:"🧘",target:"daily",category:"wellbeing",metricTarget:5,metricUnit:"min"},
+    {name:"Načrtuj dan 5 minut",icon:"✍️",target:"daily",category:"personal",metricTarget:5,metricUnit:"min"}
+  ]},
+  {name:"Več dobrega počutja",icon:"🌿",description:"Majhne, izvedljive navade za gibanje in umiritev.",habits:[
+    {name:"Sprehod 20 minut",icon:"🚶",target:"w3",category:"health",metricTarget:20,metricUnit:"min"},
+    {name:"5 minut čuječnosti",icon:"🧘",target:"daily",category:"wellbeing",metricTarget:5,metricUnit:"min"},
+    {name:"Pojej porcijo sadja",icon:"🍎",target:"daily",category:"health",metricTarget:1,metricUnit:"porcija"}
+  ]},
+  {name:"Učenje in fokus",icon:"📚",description:"Več branja in redni kratki bloki zbranega dela.",habits:[
+    {name:"Preberi 10 strani",icon:"📚",target:"daily",category:"learning",metricTarget:10,metricUnit:"strani"},
+    {name:"Osredotočeno delaj 25 minut",icon:"💻",target:"w5",category:"work",metricTarget:25,metricUnit:"min"},
+    {name:"Zapiši eno misel",icon:"✍️",target:"daily",category:"personal"}
+  ]}
+];
 
-let state = normalizeState(load() || { habits: [], logs: {}, notes: {}, theme: "dark" });
-let editingId = null, selIcon = ICONS[0], selColor = COLORS[0];
+let state = normalizeState(load() || { habits: [], logs: {}, notes: {}, skips: {}, reflections: {}, theme: "dark" });
+let editingId=null,selIcon=ICONS[0],selColor=COLORS[0],modalReturnFocus=null;
+let detailHabitId = null;
+let detailMonth = new Date(new Date().getFullYear(),new Date().getMonth(),1);
+let detailSelectedDate = todayStr();
+let detailReturnFocus = null;
+let habitSearchQuery="",habitSortMode="default",habitCategoryFilter="";
+let reflectionSaveTimer=null,pendingReflection=null,toastTimer=null,storageWarningShown=false;
 
 function load(){ try{ return JSON.parse(localStorage.getItem(LS_KEY)); }catch(e){ return null; } }
 function normalizeState(data){
-  if(!data || typeof data!=="object") data={};
-  if(!Array.isArray(data.habits)) data.habits=[];
-  if(!data.logs || typeof data.logs!=="object") data.logs={};
-  if(!data.notes || typeof data.notes!=="object") data.notes={};
-  if(!data.theme) data.theme="dark";
-  return data;
+  if(!data||typeof data!=="object"||Array.isArray(data))data={};
+  const reminderTime=typeof data.reminderTime==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(data.reminderTime)?data.reminderTime:"19:00";
+  const clean={habits:[],logs:Object.create(null),notes:Object.create(null),skips:Object.create(null),reflections:Object.create(null),theme:data.theme==="light"?"light":"dark",reminderEnabled:data.reminderEnabled===true,reminderTime};
+  const sourceHabits=Array.isArray(data.habits)?data.habits:[];
+  const seenIds=new Set();
+  for(const raw of sourceHabits){
+    if(!raw||typeof raw!=="object"||Array.isArray(raw))continue;
+    const id=typeof raw.id==="string"?raw.id:"";
+    const name=typeof raw.name==="string"?raw.name.trim().slice(0,60):"";
+    if(!/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(id)||seenIds.has(id)||!name)continue;
+    seenIds.add(id);
+    let target=["daily","w3","w5","custom"].includes(raw.target)?raw.target:"daily";
+    const weekdays=Array.isArray(raw.weekdays)?[...new Set(raw.weekdays.map(Number).filter(day=>Number.isInteger(day)&&day>=0&&day<=6))].sort((a,b)=>((a+6)%7)-((b+6)%7)):[];
+    if(target==="custom"&&!weekdays.length)weekdays.push(1,3,5);
+    const rawMetric=Number(raw.metricTarget);
+    const metricTarget=Number.isFinite(rawMetric)&&rawMetric>0&&rawMetric<=MAX_METRIC?rawMetric:0;
+    const createdAt=Number(raw.createdAt);
+    clean.habits.push({
+      id,name,target,weekdays,
+      category:HABIT_CATEGORIES.some(category=>category.id===raw.category)?raw.category:"",
+      icon:ICONS.includes(raw.icon)?raw.icon:ICONS[0],
+      color:COLORS.includes(raw.color)?raw.color:COLORS[0],
+      metricTarget,
+      metricUnit:typeof raw.metricUnit==="string"?raw.metricUnit.slice(0,16):"",
+      createdAt:Number.isFinite(createdAt)&&createdAt>0?createdAt:Date.now()
+    });
+  }
+  const validDate=ds=>{
+    if(typeof ds!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(ds))return false;
+    const [year,month,day]=ds.split("-").map(Number);
+    const date=new Date(year,month-1,day);
+    return date.getFullYear()===year&&date.getMonth()===month-1&&date.getDate()===day;
+  };
+  const own=(object,key)=>object&&typeof object==="object"&&Object.prototype.hasOwnProperty.call(object,key)?object[key]:null;
+  for(const habit of clean.habits){
+    const rawLogs=own(data.logs,habit.id),logs=Object.create(null);
+    if(rawLogs&&typeof rawLogs==="object")for(const [ds,value] of Object.entries(rawLogs)){
+      if(!validDate(ds))continue;
+      if(value===true)logs[ds]=true;
+      else if(typeof value==="number"&&Number.isFinite(value)&&value>=0&&value<=MAX_METRIC)logs[ds]=value;
+    }
+    clean.logs[habit.id]=logs;
+    const rawNotes=own(data.notes,habit.id),notes=Object.create(null);
+    if(rawNotes&&typeof rawNotes==="object")for(const [ds,note] of Object.entries(rawNotes)){
+      if(validDate(ds)&&typeof note==="string"&&note.trim())notes[ds]=note.slice(0,500);
+    }
+    clean.notes[habit.id]=notes;
+    const rawSkips=own(data.skips,habit.id),skips=Object.create(null);
+    if(rawSkips&&typeof rawSkips==="object")for(const [ds,skipped] of Object.entries(rawSkips))if(validDate(ds)&&skipped===true)skips[ds]=true;
+    clean.skips[habit.id]=skips;
+  }
+  const rawReflections=data.reflections;
+  if(rawReflections&&typeof rawReflections==="object")for(const [ds,raw] of Object.entries(rawReflections)){
+    if(!validDate(ds)||!raw||typeof raw!=="object"||Array.isArray(raw))continue;
+    const mood=Number(raw.mood),note=typeof raw.note==="string"?raw.note.slice(0,500):"";
+    const validMood=Number.isInteger(mood)&&mood>=1&&mood<=5?mood:null;
+    if(validMood||note.trim())clean.reflections[ds]={mood:validMood,note};
+  }
+  return clean;
 }
-function save(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+function showToast(message,type="info",duration=4000){
+  const toast=document.getElementById("toast");
+  if(!toast)return;
+  toast.dataset.type=type;
+  toast.setAttribute("role",type==="error"?"alert":"status");
+  toast.setAttribute("aria-live",type==="error"?"assertive":"polite");
+  document.getElementById("toastMessage").textContent=message;
+  toast.classList.add("is-visible");
+  if(toastTimer)clearTimeout(toastTimer);
+  toastTimer=duration?setTimeout(()=>{toast.classList.remove("is-visible");toastTimer=null;},duration):null;
+}
+function hideToast(){
+  const toast=document.getElementById("toast");
+  if(toast)toast.classList.remove("is-visible");
+  if(toastTimer)clearTimeout(toastTimer);
+  toastTimer=null;
+}
+document.getElementById("toastClose").addEventListener("click",hideToast);
+function save(){
+  try{localStorage.setItem(LS_KEY,JSON.stringify(state));storageWarningShown=false;return true;}
+  catch(error){
+    console.warn("HabitFlow podatkov ni mogel shraniti v brskalnik:",error);
+    if(!storageWarningShown)showToast("Shranjevanje ni uspelo. Preveri prostor v brskalniku in izvozi varnostno kopijo.","error",10000);
+    storageWarningShown=true;
+    return false;
+  }
+}
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 function dstr(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function todayStr(){ return dstr(new Date()); }
 function parseD(s){ const [y,m,dd]=s.split("-").map(Number); return new Date(y,m-1,dd); }
 function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+const WEEKDAY_NAMES={0:"nedeljo",1:"ponedeljek",2:"torek",3:"sredo",4:"četrtek",5:"petek",6:"soboto"};
+function habitWeekdays(h){
+  return Array.isArray(h?.weekdays)?[...new Set(h.weekdays.map(Number).filter(day=>Number.isInteger(day)&&day>=0&&day<=6))].sort((a,b)=>((a+6)%7)-((b+6)%7)):[];
+}
+function isScheduledOn(h,ds){ return h?.target!=="custom"||habitWeekdays(h).includes(parseD(ds).getDay()); }
+function scheduleLabel(h){
+  if(h?.target!=="custom")return h?.target==="daily"?"vsak dan":`${targetNum(h)}× na teden`;
+  const days=habitWeekdays(h).map(day=>WEEKDAY_NAMES[day]);
+  return days.length?days.join(", "):"urnik ni nastavljen";
+}
 
 /* ================= STREAKS / STATS ================= */
+function isSkipped(habitId,ds){ return !!(state.skips?.[habitId]?.[ds]); }
+function setSkipped(habitId,ds,skipped){
+  state.skips=state.skips||{};
+  if(skipped){state.skips[habitId]=state.skips[habitId]||{};state.skips[habitId][ds]=true;return;}
+  if(state.skips[habitId]){delete state.skips[habitId][ds];if(!Object.keys(state.skips[habitId]).length)delete state.skips[habitId];}
+}
 function isDone(habitId, ds){
+  if(isSkipped(habitId,ds))return false;
   const value=state.logs[habitId] && state.logs[habitId][ds];
   if(value===true) return true; // backward compatibility with earlier exports
   const h=state.habits.find(x=>x.id===habitId);
   return h && Number(h.metricTarget)>0 ? Number(value)>=Number(h.metricTarget) : !!value;
 }
 function currentStreak(habitId){
-  let s=0, d=new Date();
-  if(!isDone(habitId, dstr(d))) d=addDays(d,-1); // allow today not yet done
-  while(isDone(habitId, dstr(d))){ s++; d=addDays(d,-1); }
-  return s;
+  const habit=state.habits.find(item=>item.id===habitId);
+  if(habit?.target!=="custom"){
+    let s=0, d=new Date();
+    if(!isDone(habitId,dstr(d))) d=addDays(d,-1); // allow today not yet done
+    while(isDone(habitId,dstr(d))||isSkipped(habitId,dstr(d))){if(isDone(habitId,dstr(d)))s++;d=addDays(d,-1);}
+    return s;
+  }
+  let streak=0,day=new Date();
+  if(!isScheduledOn(habit,dstr(day))||!isDone(habitId,dstr(day)))day=addDays(day,-1);
+  for(let guard=0;guard<3660;guard++,day=addDays(day,-1)){
+    const ds=dstr(day);
+    if(!isScheduledOn(habit,ds)||isSkipped(habitId,ds))continue;
+    if(!isDone(habitId,ds))break;
+    streak++;
+  }
+  return streak;
 }
 function bestStreak(habitId){
-  const days = Object.keys(state.logs[habitId]||{}).filter(ds=>isDone(habitId,ds)).sort();
-  let best=0, run=0, prev=null;
+  const habit=state.habits.find(item=>item.id===habitId);
+  if(habit?.target==="custom"){
+    const dates=Object.keys(state.logs[habitId]||{}).sort();
+    if(!dates.length)return 0;
+    let best=0,run=0,day=parseD(dates[0]),end=new Date();
+    for(let guard=0;day<=end&&guard<36600;guard++,day=addDays(day,1)){
+      const ds=dstr(day);
+      if(!isScheduledOn(habit,ds)||isSkipped(habitId,ds))continue;
+      if(isDone(habitId,ds)){run++;best=Math.max(best,run);}else run=0;
+    }
+    return best;
+  }
+  const days=Object.keys(state.logs[habitId]||{}).filter(ds=>isDone(habitId,ds)).sort();
+  let best=0,run=0,prev=null;
   for(const ds of days){
-    if(prev && (parseD(ds)-parseD(prev))===86400000) run++; else run=1;
-    best=Math.max(best,run); prev=ds;
+    let bridged=!!prev;
+    for(let day=prev?addDays(parseD(prev),1):null;day&&dstr(day)<ds;day=addDays(day,1)){
+      if(!isSkipped(habitId,dstr(day))){bridged=false;break;}
+    }
+    run=bridged?run+1:1;
+    best=Math.max(best,run);prev=ds;
   }
   return best;
 }
 function totalDone(habitId){ return Object.keys(state.logs[habitId]||{}).filter(ds=>isDone(habitId,ds)).length; }
 function completion30(habitId){
-  let done=0, n=0, d=new Date();
-  for(let i=0;i<30;i++){ n++; if(isDone(habitId,dstr(d))) done++; d=addDays(d,-1); }
-  return n? Math.round(done/n*100):0;
+  const habit=state.habits.find(item=>item.id===habitId);
+  let done=0,n=0,day=new Date();
+  for(let i=0;i<30;i++,day=addDays(day,-1)){
+    const ds=dstr(day);
+    if(!isScheduledOn(habit,ds)||isSkipped(habitId,ds))continue;
+    n++;
+    if(isDone(habitId,ds))done++;
+  }
+  return n?Math.round(done/n*100):0;
 }
 function weekCount(habitId){
-  const now=new Date(), dow=(now.getDay()+6)%7; // Monday=0
+  const habit=state.habits.find(item=>item.id===habitId);
+  const now=new Date(),dow=(now.getDay()+6)%7; // Monday=0
   const monday=addDays(now,-dow);
-  let c=0; for(let i=0;i<7;i++) if(isDone(habitId,dstr(addDays(monday,i)))) c++;
-  return c;
+  let count=0;
+  for(let i=0;i<7;i++){
+    const ds=dstr(addDays(monday,i));
+    if(isScheduledOn(habit,ds)&&isDone(habitId,ds))count++;
+  }
+  return count;
 }
-function targetNum(h){ return h.target==="daily"?7 : h.target==="w3"?3 : 5; }
-function habitDoneToday(h){
-  if(h.target==="daily") return isDone(h.id, todayStr());
-  return weekCount(h.id) >= targetNum(h);
+function targetNum(h){ return h.target==="daily"?7:h.target==="w3"?3:h.target==="custom"?habitWeekdays(h).length:5; }
+function isWeeklyGoal(h){ return h.target==="w3"||h.target==="w5"; }
+function isDueToday(h){
+  const ds=todayStr();
+  if(!isScheduledOn(h,ds))return false;
+  return !isWeeklyGoal(h)||weekCount(h.id)<targetNum(h)||isDone(h.id,ds);
+}
+function habitDoneToday(h){ return isScheduledOn(h,todayStr())&&isDone(h.id,todayStr()); }
+function allDueHabitsDone(){
+  const due=state.habits.filter(h=>isDueToday(h)&&!isSkipped(h.id,todayStr()));
+  return due.length>0&&due.every(habitDoneToday);
 }
 
 /* ============== WIDGET-LIKE QUICK ACTIONS ============== */
 function renderQuickActions(habits){
   const list=document.getElementById("quickActions");
   const count=document.getElementById("quickCount");
-  const completed=habits.filter(h=>isDone(h.id,todayStr())).length;
-  count.textContent=habits.length?`${completed}/${habits.length} danes`:"";
+  const today=todayStr(),scheduled=habits.filter(h=>isScheduledOn(h,today));
+  const skippedCount=scheduled.filter(h=>isSkipped(h.id,today)).length;
+  const due=scheduled.filter(h=>isDueToday(h)&&!isSkipped(h.id,today));
+  const completed=due.filter(h=>isDone(h.id,today)).length;
+  const weeklyClosed=scheduled.filter(h=>isWeeklyGoal(h)&&weekCount(h.id)>=targetNum(h)&&!isDone(h.id,today)&&!isSkipped(h.id,today)).length;
+  count.textContent=!habits.length?"":!scheduled.length?"Danes prost dan":!due.length?weeklyClosed?(skippedCount?`${skippedCount} preskočeno · cilj dosežen`:"Tedenski cilj dosežen"):skippedCount?`${skippedCount} preskočeno`:"Danes prost dan":`${completed}/${due.length} danes${skippedCount?` · ${skippedCount} preskočeno`:""}`;
   if(!habits.length){
     list.innerHTML='<div class="quick-empty">Dodaj navado in jo boš lahko beležil z enim dotikom. 🌱</div>';
     return;
   }
   list.innerHTML=habits.map(h=>{
     const metric=Number(h.metricTarget)>0;
-    const value=state.logs[h.id]?.[todayStr()];
-    const logged=isDone(h.id,todayStr());
-    const meta=metric
+    const value=state.logs[h.id]?.[today];
+    const logged=isDone(h.id,today),skipped=isSkipped(h.id,today);
+    const scheduled=isScheduledOn(h,today),weeklyMet=isWeeklyGoal(h)&&weekCount(h.id)>=targetNum(h);
+    const meta=!scheduled?`Danes prost dan · ${esc(scheduleLabel(h))}`:skipped?"Danes preskočeno · niz ostane":weeklyMet&&!logged?`${weekCount(h.id)}/${targetNum(h)} ta teden · cilj dosežen`:metric
       ? (value===undefined?`Cilj ${h.metricTarget} ${esc(h.metricUnit||"")}`:`Danes ${esc(String(value))} / ${h.metricTarget} ${esc(h.metricUnit||"")}`)
+      : h.target==="custom"?`${weekCount(h.id)}/${targetNum(h)} ta teden · ${esc(scheduleLabel(h))}`
       : (h.target==="daily"?"Vsak dan":`${weekCount(h.id)}/${targetNum(h)} ta teden`) + (logged?" · danes označeno":" · danes še ni označeno");
     const weekDays=Array.from({length:7},(_,i)=>addDays(new Date(),i-6));
-    const weekLabel=weekDays.map(day=>`${day.toLocaleDateString("sl-SI",{weekday:"short",day:"numeric",month:"short"})}: ${isDone(h.id,dstr(day))?"opravljeno":"še ne"}`).join("; ");
+    const weekLabel=weekDays.map(day=>{
+      const ds=dstr(day),dayScheduled=isScheduledOn(h,ds);
+      return `${day.toLocaleDateString("sl-SI",{weekday:"short",day:"numeric",month:"short"})}: ${!dayScheduled?"prosti dan":isSkipped(h.id,ds)?"preskočeno":isDone(h.id,ds)?"opravljeno":"še ne"}`;
+    }).join("; ");
     const weekDots=weekDays.map(day=>{
-      const ds=dstr(day), done=isDone(h.id,ds), isToday=ds===todayStr();
+      const ds=dstr(day),done=isDone(h.id,ds),skipped=isSkipped(h.id,ds),dayScheduled=isScheduledOn(h,ds),isToday=ds===today;
       const label=day.toLocaleDateString("sl-SI",{weekday:"long",day:"numeric",month:"long"});
-      return `<span class="quick-day ${done?"is-done":""} ${isToday?"is-today":""}" title="${esc(label)} — ${done?"opravljeno":"še ni opravljeno"}" aria-hidden="true"></span>`;
+      const status=!dayScheduled?"prosti dan":skipped?"preskočeno":done?"opravljeno":"še ni opravljeno";
+      return `<span class="quick-day ${done?"is-done":""} ${skipped?"is-skipped":""} ${!dayScheduled?"is-rest-day":""} ${isToday?"is-today":""}" title="${esc(label)} — ${status}" aria-hidden="true"></span>`;
     }).join("");
-    const action=metric
-      ? `<button class="quick-action-btn" data-fast-metric="${esc(h.id)}">Vnesi</button>`
-      : `<button class="quick-action-btn ${logged?"is-done":""}" data-fast-toggle="${esc(h.id)}" aria-pressed="${logged}" aria-label="${logged?"Odstrani današnji vnos za":"Označi kot opravljeno:"} ${esc(h.name)}">${logged?"✓ Opravljeno":"＋ Označi"}</button>`;
-    return `<div class="quick-action" style="--quick-color:${esc(h.color||"var(--card2)")}">
-      <span class="quick-action-icon" aria-hidden="true">${esc(h.icon||"🌱")}</span>
-      <div class="quick-action-info"><div class="quick-action-name">${esc(h.name)}</div><div class="quick-action-meta">${meta}</div><div class="quick-week" role="img" aria-label="Zadnjih 7 dni: ${esc(weekLabel)}">${weekDots}</div></div>${action}
+    const action=!scheduled
+      ? `<button class="quick-action-btn" disabled aria-label="Danes ni na urniku">Prosti dan</button>`
+      : skipped
+        ? `<button class="quick-action-btn" data-fast-unskip="${esc(String(h.id))}">↶ Razveljavi</button>`
+      : weeklyMet&&!logged
+        ? `<button class="quick-action-btn" disabled aria-label="Tedenski cilj za ${esc(String(h.name||"navado"))} je dosežen">Cilj dosežen</button>`
+      : metric
+        ? `<button class="quick-action-btn" data-fast-metric="${esc(String(h.id))}" aria-label="Vnesi količino za ${esc(String(h.name||"navado"))}">Vnesi</button>`
+        : `<button class="quick-action-btn ${logged?"is-done":""}" data-fast-toggle="${esc(String(h.id))}" aria-pressed="${logged}" aria-label="${logged?"Odstrani današnji vnos za":"Označi kot opravljeno:"} ${esc(String(h.name||"navado"))}">${logged?"✓ Opravljeno":"＋ Označi"}</button>`;
+    return `<div class="quick-action" style="--quick-color:${esc(String(h.color||"var(--card2)"))}">
+      <span class="quick-action-icon" aria-hidden="true">${esc(String(h.icon||"🌱"))}</span>
+      <div class="quick-action-info"><div class="quick-action-name">${esc(String(h.name||"Navada"))}</div><div class="quick-action-meta">${meta}</div><div class="quick-week" role="img" aria-label="Zadnjih 7 dni: ${esc(weekLabel)}">${weekDots}</div></div>${action}
     </div>`;
   }).join("");
 }
@@ -508,44 +902,77 @@ function renderQuickActions(habits){
 /* ================= RENDER: TODAY ================= */
 function renderToday(){
   renderQuickActions(state.habits);
-  const list = document.getElementById("habitList");
-  const habits = state.habits;
-  document.getElementById("emptyState").classList.toggle("hidden", habits.length>0);
-  document.getElementById("quickStart").innerHTML = habits.length ? "" : QUICK_START.map((q,i)=>`<button class="quick-btn" data-quick="${i}">${q.icon} ${q.name}</button>`).join("");
-  list.innerHTML = habits.map((h,i)=>{
-    const done = habitDoneToday(h);
-    const streak = currentStreak(h.id);
-    const targetLbl = h.target==="daily" ? "vsak dan" : `${weekCount(h.id)}/${targetNum(h)} ta teden`;
+  const list=document.getElementById("habitList"),habits=state.habits;
+  const controls=document.getElementById("habitControls"),searchInput=document.getElementById("habitSearch"),sortInput=document.getElementById("habitSort"),categoryInput=document.getElementById("habitCategoryFilter");
+  controls.classList.toggle("hidden",!habits.length);
+  document.getElementById("emptyState").classList.toggle("hidden",habits.length>0);
+  document.getElementById("quickStart").innerHTML=habits.length?"":QUICK_START.map((q,i)=>`<button class="quick-btn" data-quick="${i}">${q.icon} ${esc(q.name)}</button>`).join("");
+  document.getElementById("habitTemplates").innerHTML=habits.length?"":TEMPLATE_SETS.map((template,i)=>`<button class="template-card" data-template="${i}" aria-label="Dodaj paket ${esc(template.name)} s ${template.habits.length} navad"><span class="template-card-icon" aria-hidden="true">${esc(template.icon)}</span><span class="template-card-copy"><strong>${esc(template.name)}</strong><small>${esc(template.description)}</small><em>Dodaj ${template.habits.length} navade →</em></span></button>`).join("");
+  if(!habits.length){habitSearchQuery="";habitSortMode="default";habitCategoryFilter="";searchInput.value="";sortInput.value="default";categoryInput.value="";}
+  else{sortInput.value=habitSortMode;categoryInput.value=habitCategoryFilter;}
+  const query=habitSearchQuery.trim().toLocaleLowerCase();
+  const visibleHabits=habits.filter(h=>{
+    const searchable=`${String(h.name||"")} ${categoryLabel(h.category)}`.toLocaleLowerCase();
+    return searchable.includes(query)&&(!habitCategoryFilter||h.category===habitCategoryFilter);
+  });
+  if(habitSortMode==="name")visibleHabits.sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"sl"));
+  else if(habitSortMode==="pending")visibleHabits.sort((a,b)=>{
+    const aPending=isDueToday(a)&&!isSkipped(a.id,todayStr())&&!habitDoneToday(a);
+    const bPending=isDueToday(b)&&!isSkipped(b.id,todayStr())&&!habitDoneToday(b);
+    return Number(bPending)-Number(aPending);
+  });
+  else if(habitSortMode==="streak")visibleHabits.sort((a,b)=>currentStreak(b.id)-currentStreak(a.id));
+  const sortStatus={pending:"Nedokončane navade so prikazane najprej.",name:"Seznam je razvrščen po imenu.",streak:"Seznam je razvrščen po trenutnem nizu."};
+  const hasActiveFilter=!!(query||habitCategoryFilter);
+  document.getElementById("habitFilterStatus").textContent=hasActiveFilter?`${visibleHabits.length} od ${habits.length} navad prikazanih${habitCategoryFilter?` · ${categoryLabel(habitCategoryFilter)}`:""}.`:sortStatus[habitSortMode]||"";
+  list.innerHTML=visibleHabits.length?visibleHabits.map((h,i)=>{
+    const today=todayStr(),done=habitDoneToday(h),scheduled=isScheduledOn(h,today),dueToday=isDueToday(h),skipped=isSkipped(h.id,today);
+    const weeklyMet=isWeeklyGoal(h)&&weekCount(h.id)>=targetNum(h);
+    const streak=currentStreak(h.id);
+    const targetLbl=h.target==="custom"?`Urnik: ${esc(scheduleLabel(h))}`:h.target==="daily"?"Vsak dan":`${weekCount(h.id)}/${targetNum(h)} ta teden`;
     const metric=Number(h.metricTarget)>0;
     const metricValue=state.logs[h.id]?.[todayStr()];
     const note=state.notes[h.id]?.[todayStr()]||"";
+    const streakUnit=h.target==="custom"?"izvedb":streak===1?"dan":"dni";
     return `<div class="habit ${done?"done":""}" style="animation-delay:${i*50}ms">
-      <div class="habit-icon" style="--hc:${h.color}">${h.icon}</div>
+      <div class="habit-icon" style="--hc:${esc(String(h.color||"var(--card2)"))}">${esc(String(h.icon||"🌱"))}</div>
       <div class="habit-info">
-        <div class="habit-name">${esc(h.name)}</div>
-        <div class="habit-meta">${targetLbl}${metric?` · cilj ${h.metricTarget} ${esc(h.metricUnit||"")}`:""} · <span class="streak">🔥 ${streak} ${streak===1?"dan":"dni"}</span></div>
-        ${metric?`<div class="metric-row"><span>Danes:</span><input type="number" min="0" step="any" data-value-input="${h.id}" value="${metricValue===undefined?"":metricValue}" placeholder="${h.metricTarget}"><span>${esc(h.metricUnit||"enot")} / cilj ${h.metricTarget}</span><button class="metric-save" data-value-save="${h.id}">Shrani</button></div>`:""}
+        <div class="habit-name">${esc(String(h.name||"Navada"))}</div>
+        <div class="habit-meta">${categoryLabel(h.category)?`<span class="habit-category">${esc(categoryLabel(h.category))}</span> · `:""}${!scheduled?"Danes prost dan · ":skipped?"Danes preskočeno · niz ostane · ":weeklyMet&&!done&&!skipped?"Tedenski cilj dosežen · ":""}${targetLbl}${metric?` · cilj ${h.metricTarget} ${esc(String(h.metricUnit||""))}`:""} · <span class="streak">🔥 ${streak} ${streakUnit}</span></div>
+        ${metric&&scheduled&&!skipped&&(!weeklyMet||done)?`<div class="metric-row"><span>Danes:</span><input type="number" min="0" max="1000000000" step="any" data-value-input="${esc(String(h.id))}" value="${metricValue===undefined?"":metricValue}" placeholder="${h.metricTarget}"><span>${esc(String(h.metricUnit||"enot"))} / cilj ${h.metricTarget}</span><button class="metric-save" data-value-save="${esc(String(h.id))}">Shrani</button></div>`:""}
         <div class="habit-extra">
-          <button class="note-toggle" data-note-toggle="${h.id}">${note?"📝 Uredi opombo":"📝 Dodaj opombo"}</button>
-          <div class="note-editor hidden" data-note-editor="${h.id}"><textarea maxlength="500" data-note-input="${h.id}" placeholder="Kako ti je šlo danes?">${esc(note)}</textarea><button class="note-save" data-note-save="${h.id}">Shrani opombo</button></div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap">
+            <button class="note-toggle" data-note-toggle="${esc(String(h.id))}">${note?"📝 Uredi opombo":"📝 Dodaj opombo"}</button>
+            ${scheduled&&(skipped||dueToday&&!done)?`<button class="skip-text-btn" data-skip-toggle="${esc(String(h.id))}">${skipped?"↶ Razveljavi preskok":"☾ Preskoči danes"}</button>`:""}
+          </div>
+          <div class="note-editor hidden" data-note-editor="${esc(String(h.id))}"><textarea maxlength="500" data-note-input="${esc(String(h.id))}" placeholder="Kako ti je šlo danes?">${esc(String(note))}</textarea><button class="note-save" data-note-save="${esc(String(h.id))}">Shrani opombo</button></div>
         </div>
       </div>
       <div class="habit-actions">
-        <button class="mini-btn" data-edit="${h.id}" title="Uredi">✏️</button>
-        ${metric?`<span class="check-btn" aria-label="${done?"Cilj dosežen":"Cilj še ni dosežen"}" style="${done?"background:var(--green);border-color:var(--green);color:#06281a":"display:none"}">${done?"✓":""}</span>`:`<button class="check-btn" data-toggle="${h.id}" title="Označiti">${done?"✓":""}</button>`}
+        <button class="mini-btn" data-edit="${esc(String(h.id))}" title="Uredi" aria-label="Uredi navado ${esc(String(h.name||""))}">✏️</button>
+        ${!scheduled?`<span class="check-btn" aria-label="Danes ni na urniku" title="Danes je prost dan" style="border-style:dashed;color:var(--muted)">☾</span>`:skipped?`<span class="check-btn" aria-label="Danes preskočeno" title="Preskočeno · niz ostane" style="border-style:dashed;color:#c5a3ff">↶</span>`:weeklyMet&&!done?`<span class="check-btn" aria-label="Tedenski cilj dosežen" title="Tedenski cilj je dosežen" style="border-style:dashed;color:var(--green)">🏁</span>`:metric?`<span class="check-btn" aria-label="${done?"Cilj dosežen":skipped?"Danes preskočeno":"Cilj še ni dosežen"}" style="${done?"background:var(--green);border-color:var(--green);color:#06281a":skipped?"background:rgba(160,108,255,.18);border-color:#a06cff;color:#c5a3ff":"display:none"}">${done?"✓":skipped?"↶":""}</span>`:`<button class="check-btn" data-toggle="${esc(String(h.id))}" title="Označi kot opravljeno" aria-label="${done?`Označi ${esc(String(h.name||"navado"))} kot nedokončano`:`Označi ${esc(String(h.name||"navado"))} kot opravljeno`}" aria-pressed="${done}">${done?"✓":""}</button>`}
       </div>
     </div>`;
-  }).join("");
+  }).join(""):habits.length?`<div class="habit-filter-empty" role="status">Ni navad, ki ustrezajo izbranim filtrom. <button type="button" data-clear-search>Ponastavi filtre</button></div>`:"";
 
   // progress hero
-  const total = habits.length;
-  const doneCount = habits.filter(habitDoneToday).length;
-  const pct = total? Math.round(doneCount/total*100) : 0;
-  document.getElementById("pctNum").textContent = pct;
-  document.getElementById("pctBar").style.width = pct+"%";
-  const msg = document.getElementById("heroMsg");
-  if(!total) msg.innerHTML = "Dodaj svojo prvo navado in začni danes. 🌱";
-  else if(pct===100) msg.innerHTML = "🎉 <b>Vse opravljeno!</b> Danes si nepremagljiv.";
+  const scheduledHabits=habits.filter(h=>isScheduledOn(h,todayStr()));
+  const skippedHabits=scheduledHabits.filter(h=>isSkipped(h.id,todayStr()));
+  const dueHabits=scheduledHabits.filter(h=>isDueToday(h)&&!isSkipped(h.id,todayStr()));
+  const weeklyClosed=scheduledHabits.filter(h=>isWeeklyGoal(h)&&weekCount(h.id)>=targetNum(h)&&!isDone(h.id,todayStr())&&!isSkipped(h.id,todayStr()));
+  const total=dueHabits.length;
+  const doneCount=dueHabits.filter(habitDoneToday).length;
+  const pct=total?Math.round(doneCount/total*100):0;
+  document.getElementById("pctNum").textContent=total?pct:scheduledHabits.length?"—":0;
+  document.getElementById("pctSuffix").textContent=total||!scheduledHabits.length?"% danes":"danes";
+  document.getElementById("pctBar").style.width=pct+"%";
+  const msg=document.getElementById("heroMsg");
+  if(!habits.length)msg.innerHTML="Dodaj svojo prvo navado in začni danes. 🌱";
+  else if(!scheduledHabits.length)msg.innerHTML="Danes ni načrtovanih navad. Uživaj v prostem dnevu. 🌿";
+  else if(!total&&skippedHabits.length===scheduledHabits.length)msg.innerHTML="Današnje navade si preskočil. Tvoj niz ostane nedotaknjen. 🌿";
+  else if(!total&&weeklyClosed.length)msg.innerHTML=skippedHabits.length?"Tedenski cilj je dosežen; ostale navade so preskočene.":"Tedenski cilj je dosežen. Danes nimaš več načrtovanih vnosov. 🏁";
+  else if(!total)msg.innerHTML="Za danes ni več odprtih navad. 🌿";
+  else if(pct===100) msg.innerHTML=skippedHabits.length?`🎉 <b>Vse preostale navade so opravljene!</b> ${skippedHabits.length} preskočeno; niz ostane.`:"🎉 <b>Vse načrtovano je opravljeno!</b> Odlično ti gre.";
   else if(pct>=50) msg.innerHTML = `Odlično! Še <b>${total-doneCount}</b> ${total-doneCount===1?"navada":"navade"} do popolnega dneva.`;
   else msg.innerHTML = `Začni z eno navado — <b>${doneCount}/${total}</b> že opravljenih.`;
 
@@ -555,7 +982,7 @@ function renderToday(){
   document.getElementById("todayLabel").textContent =
     new Date().toLocaleDateString("sl-SI",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 }
-function esc(s){ return s.replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
 /* ================= RENDER: CALENDAR ================= */
 function renderCalendar(){
@@ -569,14 +996,15 @@ function renderCalendar(){
   let html = "";
   for(let d=new Date(aligned); d<=end; d=addDays(d,1)){
     const ds = dstr(d);
-    let ratio = 0;
-    if(state.habits.length){
-      const done = state.habits.filter(h=>isDone(h.id,ds)).length;
-      ratio = done/state.habits.length;
-    }
-    const lvl = ratio===0?0 : ratio<=.25?1 : ratio<=.5?2 : ratio<=.75?3 : 4;
-    const lbl = d.toLocaleDateString("sl-SI",{day:"numeric",month:"numeric",year:"numeric"});
-    html += `<div class="hm-cell hm-l${lvl}" title="${lbl}: ${Math.round(ratio*100)}%"></div>`;
+    const scheduled=state.habits.filter(h=>isScheduledOn(h,ds));
+    const skipped=scheduled.filter(h=>isSkipped(h.id,ds)).length;
+    const due=scheduled.filter(h=>!isSkipped(h.id,ds));
+    const done=due.filter(h=>isDone(h.id,ds)).length;
+    const ratio=due.length?done/due.length:0;
+    const lvl=ratio===0?0:ratio<=.25?1:ratio<=.5?2:ratio<=.75?3:4;
+    const lbl=d.toLocaleDateString("sl-SI",{day:"numeric",month:"numeric",year:"numeric"});
+    const daySummary=due.length?`${Math.round(ratio*100)}% (${done}/${due.length})${skipped?` · ${skipped} preskočeno`:""}`:skipped?`${skipped} preskočeno`:state.habits.length?"prosti dan":"brez navad";
+    html+=`<div class="hm-cell hm-l${lvl}" role="img" aria-label="${esc(`${lbl}: ${daySummary}`)}" title="${lbl}: ${daySummary}"></div>`;
   }
   hm.innerHTML = html;
 
@@ -585,14 +1013,21 @@ function renderCalendar(){
   const names=["Pon","Tor","Sre","Čet","Pet","Sob","Ned"];
   let whtml = '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px">';
   for(let i=0;i<7;i++){
-    const d=addDays(monday,i), ds=dstr(d);
-    const done = state.habits.filter(h=>isDone(h.id,ds)).length;
-    const ratio = state.habits.length? done/state.habits.length : 0;
-    const isToday = ds===todayStr();
-    whtml += `<div style="text-align:center;padding:12px 4px;border-radius:12px;background:var(--card2);${isToday?"outline:2px solid var(--accent)":""}">
+    const d=addDays(monday,i),ds=dstr(d);
+    const scheduled=state.habits.filter(h=>isScheduledOn(h,ds));
+    const skipped=scheduled.filter(h=>isSkipped(h.id,ds)).length;
+    const due=scheduled.filter(h=>!isSkipped(h.id,ds));
+    const done=due.filter(h=>isDone(h.id,ds)).length;
+    const future=ds>todayStr();
+    const ratio=!future&&due.length?done/due.length:0;
+    const isToday=ds===todayStr(),mood=MOODS[Number(state.reflections?.[ds]?.mood)];
+    const daySummary=future?(scheduled.length?"📅 prihaja":state.habits.length?"☾ počitek":"—"):due.length?`${done}/${due.length}${skipped?` · ${skipped} presk.`:""}`:skipped?`${skipped} presk.`:state.habits.length?"☾ počitek":"—";
+    const accessibleSummary=`${d.toLocaleDateString("sl-SI",{weekday:"long",day:"numeric",month:"long"})}: ${daySummary}${mood?` · počutje ${mood.label}`:""}`;
+    whtml+=`<div role="group" aria-label="${esc(accessibleSummary)}" style="text-align:center;padding:12px 4px;border-radius:12px;background:var(--card2);${isToday?"outline:2px solid var(--accent)":""}">
       <div style="font-size:11px;color:var(--muted)">${names[i]}</div>
       <div style="font-size:20px;font-weight:800;margin:4px 0">${d.getDate()}</div>
-      <div style="font-size:11px;color:${ratio===1?"var(--green)":"var(--muted)"}">${done}/${state.habits.length}</div>
+      <div style="font-size:11px;color:${ratio===1&&due.length?"var(--green)":"var(--muted)"}">${daySummary}</div>
+      <div data-week-mood="${ds}" title="${mood?`Počutje: ${mood.label}`:""}" style="font-size:13px;margin-top:4px;min-height:17px;${mood?"":"display:none"}">${mood?mood.emoji:""}</div>
     </div>`;
   }
   whtml += "</div>";
@@ -600,26 +1035,81 @@ function renderCalendar(){
   renderHistory();
 }
 
+function renderReflection(){
+  const ds=document.getElementById("historyDate").value||todayStr();
+  const reflection=state.reflections?.[ds]||{};
+  const mood=MOODS[Number(reflection.mood)]?Number(reflection.mood):null;
+  document.getElementById("reflectionDateLabel").textContent=parseD(ds).toLocaleDateString("sl-SI",{weekday:"long",day:"numeric",month:"long"});
+  document.querySelectorAll("#moodPicker [data-mood]").forEach(button=>button.setAttribute("aria-pressed",Number(button.dataset.mood)===mood?"true":"false"));
+  document.getElementById("reflectionNote").value=typeof reflection.note==="string"?reflection.note:"";
+  document.getElementById("reflectionStatus").textContent=mood||reflection.note?"Razmislek je shranjen v tej napravi.":"Izberi počutje ali zapiši opombo.";
+}
+function saveReflection(date,mood,note){
+  const ds=date||document.getElementById("historyDate").value||todayStr();
+  const score=MOODS[Number(mood)]?Number(mood):null;
+  const text=String(note??"").slice(0,500);
+  state.reflections=state.reflections||Object.create(null);
+  if(score||text.trim())state.reflections[ds]={mood:score,note:text};
+  else delete state.reflections[ds];
+  pendingReflection=null;
+  if(reflectionSaveTimer){clearTimeout(reflectionSaveTimer);reflectionSaveTimer=null;}
+  save();
+  const weekMood=document.querySelector(`[data-week-mood="${ds}"]`);
+  if(weekMood){weekMood.textContent=score?MOODS[score].emoji:"";weekMood.title=score?`Počutje: ${MOODS[score].label}`:"";weekMood.style.display=score?"block":"none";}
+  if(ds===(document.getElementById("historyDate").value||todayStr()))document.getElementById("reflectionStatus").textContent=score||text.trim()?"Razmislek shranjen ✓":"Razmislek izbrisan.";
+}
+function queueReflectionSave(){
+  const ds=document.getElementById("historyDate").value||todayStr();
+  const selected=document.querySelector('#moodPicker [aria-pressed="true"]');
+  pendingReflection={date:ds,mood:selected?Number(selected.dataset.mood):null,note:document.getElementById("reflectionNote").value};
+  document.getElementById("reflectionStatus").textContent="Shranjujem…";
+  if(reflectionSaveTimer)clearTimeout(reflectionSaveTimer);
+  reflectionSaveTimer=setTimeout(()=>saveReflection(pendingReflection.date,pendingReflection.mood,pendingReflection.note),300);
+}
+function flushReflectionSave(){
+  if(!pendingReflection)return;
+  const pending=pendingReflection;
+  if(reflectionSaveTimer)clearTimeout(reflectionSaveTimer);
+  reflectionSaveTimer=null;
+  saveReflection(pending.date,pending.mood,pending.note);
+}
+window.addEventListener("pagehide",flushReflectionSave);
+document.getElementById("moodPicker").addEventListener("click",event=>{
+  const button=event.target.closest("[data-mood]");if(!button)return;
+  const wasSelected=button.getAttribute("aria-pressed")==="true";
+  document.querySelectorAll("#moodPicker [data-mood]").forEach(item=>item.setAttribute("aria-pressed","false"));
+  if(!wasSelected)button.setAttribute("aria-pressed","true");
+  const selected=document.querySelector('#moodPicker [aria-pressed="true"]');
+  saveReflection(document.getElementById("historyDate").value||todayStr(),selected?Number(selected.dataset.mood):null,document.getElementById("reflectionNote").value);
+});
+document.getElementById("reflectionNote").addEventListener("input",queueReflectionSave);
+document.getElementById("reflectionNote").addEventListener("change",flushReflectionSave);
+document.getElementById("saveReflection").addEventListener("click",flushReflectionSave);
+
 function renderHistory(){
   const dateInput=document.getElementById("historyDate");
-  if(!dateInput.value) dateInput.value=todayStr();
+  if(!dateInput.value)dateInput.value=todayStr();
   const ds=dateInput.value||todayStr();
   const list=document.getElementById("historyList");
-  if(!state.habits.length){list.innerHTML='<div class="history-empty">Najprej dodaj navado, da se začne tvoj dnevnik.</div>';return;}
   dateInput.max=todayStr();
+  flushReflectionSave();
+  renderReflection();
+  if(!state.habits.length){list.innerHTML='<div class="history-empty">Najprej dodaj navado, da se začne tvoj dnevnik.</div>';return;}
   list.innerHTML=state.habits.map(h=>{
     const metric=Number(h.metricTarget)>0;
     const raw=state.logs[h.id]?.[ds];
     const value=raw===undefined?"":(Number.isFinite(Number(raw))?Number(raw):"");
-    const done=isDone(h.id,ds);
+    const done=isDone(h.id,ds),skipped=isSkipped(h.id,ds),scheduled=isScheduledOn(h,ds);
     const note=state.notes[h.id]?.[ds]||"";
+    const dayStatus=!scheduled?"Ni na urniku":skipped?"Preskočeno · ta dan ne prekine niza":done?"Cilj dosežen":"Brez vnosa";
     return `<div class="history-item">
-      <div class="history-head"><span>${h.icon}</span><span>${esc(h.name)}</span></div>
+      <div class="history-head"><span>${esc(String(h.icon||"🌱"))}</span><span>${esc(String(h.name||"Navada"))}</span></div>
+      <div class="history-status">${dayStatus}${scheduled&&!skipped&&!done?` · <button class="history-skip" data-history-skip="${esc(String(h.id))}" aria-pressed="false">Označi kot preskočeno</button>`:skipped?` · <button class="history-skip" data-history-skip="${esc(String(h.id))}" aria-pressed="true">Razveljavi preskok</button>`:""}</div>
       <div class="history-control">
-        ${metric?`<span>Količina:</span><input type="number" min="0" step="any" data-history-value="${h.id}" value="${value}" placeholder="0"><span>${esc(h.metricUnit||"enot")} · cilj ${h.metricTarget}${done?" · ✅ dosežen":" · še ni dosežen"}</span><button data-history-save-value="${h.id}">Shrani količino</button>`:`<button data-history-toggle="${h.id}">${done?"✅ Označeno kot opravljeno":"○ Označi kot opravljeno"}</button>`}
+        ${metric?`<span>Količina:</span><input type="number" min="0" max="1000000000" step="any" data-history-value="${esc(String(h.id))}" value="${value}" placeholder="0"><span>${esc(String(h.metricUnit||"enot"))} · cilj ${h.metricTarget}${done?" · ✅ dosežen":skipped?" · preskočeno":" · še ni dosežen"}</span><button data-history-save-value="${esc(String(h.id))}">Shrani količino</button>`:`<button data-history-toggle="${esc(String(h.id))}">${done?"✅ Označeno kot opravljeno":"○ Označi kot opravljeno"}</button>`}
       </div>
-      <textarea class="history-note" maxlength="500" data-history-note="${h.id}" placeholder="Opomba za ta dan…">${esc(note)}</textarea>
-      <div style="text-align:right;margin-top:5px"><button class="note-save" data-history-save-note="${h.id}">Shrani opombo</button></div>
+      <textarea class="history-note" maxlength="500" data-history-note="${esc(String(h.id))}" placeholder="Opomba za ta dan…">${esc(String(note))}</textarea>
+      <div style="text-align:right;margin-top:5px"><button class="note-save" data-history-save-note="${esc(String(h.id))}">Shrani opombo</button></div>
     </div>`;
   }).join("");
 }
@@ -639,32 +1129,185 @@ function renderStats(){
     <div class="stat"><div class="emoji">📈</div><div class="num">${avg30}%</div><div class="lbl">Uspešnost (30 dni)</div></div>`;
   document.getElementById("habitStats").innerHTML = all.length? all.map(h=>`
     <div class="hs-row">
-      <span class="ic">${h.icon}</span>
-      <span class="nm">${esc(h.name)}</span>
-      <span class="vals">🔥 <b>${currentStreak(h.id)}</b> · 🏆 <b>${bestStreak(h.id)}</b><br>✅ <b>${totalDone(h.id)}</b> · <b>${completion30(h.id)}%</b></span>
-      <div class="badge-row">${[7,30,100].map(days=>`<span class="badge ${bestStreak(h.id)>=days?"earned":""}">${bestStreak(h.id)>=days?"🏅":"🔒"} ${days} dni</span>`).join("")}</div>
+      <span class="ic" aria-hidden="true">${esc(String(h.icon||"🌱"))}</span>
+      <div class="hs-main">
+        <div class="hs-top">
+          <span class="nm">${esc(String(h.name||"Navada"))}</span>
+          <span class="vals">🔥 <b>${currentStreak(h.id)}</b> · 🏆 <b>${bestStreak(h.id)}</b><br>✅ <b>${totalDone(h.id)}</b> · <b>${completion30(h.id)}%</b></span>
+        </div>
+        <div class="badge-row">${[7,30,100].map(days=>`<span class="badge ${bestStreak(h.id)>=days?"earned":""}">${bestStreak(h.id)>=days?"🏅":"🔒"} ${days} dni</span>`).join("")}</div>
+      </div>
+      <button class="hs-detail" data-open-detail="${esc(String(h.id))}">Poglej napredek <span aria-hidden="true">→</span></button>
     </div>`).join("")
     : '<p style="color:var(--muted);font-size:14px">Še nobenih podatkov.</p>';
 }
 
-function renderAll(){ renderToday(); renderCalendar(); renderStats(); }
+function renderHabitDetail(){
+  if(!detailHabitId) return;
+  const habit=state.habits.find(item=>item.id===detailHabitId);
+  if(!habit){closeHabitDetail();return;}
+  const metric=Number(habit.metricTarget)>0;
+  const target=metric?`Cilj: ${habit.metricTarget} ${esc(String(habit.metricUnit||"enot"))}`:habit.target==="custom"?`Urnik: ${esc(scheduleLabel(habit))}`:habit.target==="daily"?"Vsak dan":`${targetNum(habit)}× na teden`;
+  document.getElementById("detailIcon").textContent=String(habit.icon||"🌱");
+  document.getElementById("detailTitle").textContent=String(habit.name||"Navada");
+  document.getElementById("detailSub").textContent=target;
+
+  const currentMonth=new Date();
+  const monthStart=new Date(detailMonth.getFullYear(),detailMonth.getMonth(),1);
+  const monthEnd=new Date(detailMonth.getFullYear(),detailMonth.getMonth()+1,0);
+  const offset=(monthStart.getDay()+6)%7;
+  const nextDisabled=detailMonth.getFullYear()===currentMonth.getFullYear()&&detailMonth.getMonth()===currentMonth.getMonth();
+  const monthName=detailMonth.toLocaleDateString("sl-SI",{month:"long",year:"numeric"});
+  const firstDate=addDays(monthStart,-offset);
+  const totalCells=Math.ceil((offset+monthEnd.getDate())/7)*7;
+  const weekdayNames=["P","T","S","Č","P","S","N"];
+  let calendar=weekdayNames.map(day=>`<div class="detail-weekday" aria-hidden="true">${day}</div>`).join("");
+  for(let i=0;i<totalCells;i++){
+    const day=addDays(firstDate,i),ds=dstr(day),inMonth=day.getMonth()===detailMonth.getMonth();
+    if(!inMonth){calendar+='<div class="detail-day is-empty" aria-hidden="true"></div>';continue;}
+    const value=state.logs[habit.id]?.[ds],done=isDone(habit.id,ds),skipped=isSkipped(habit.id,ds);
+    const scheduled=isScheduledOn(habit,ds),partial=metric&&Number(value)>0&&!done&&!skipped;
+    const future=day>currentMonth,selected=ds===detailSelectedDate;
+    const classes=["detail-day",done?"is-done":"",partial?"is-partial":"",skipped?"is-skipped":"",!scheduled?"is-rest-day":"",future?"is-future":"",selected?"is-selected":"",ds===todayStr()?"is-today":""].filter(Boolean).join(" ");
+    const valueLabel=metric&&value!==undefined?` · ${esc(String(value))} ${esc(String(habit.metricUnit||"enot"))}`:"";
+    const label=day.toLocaleDateString("sl-SI",{weekday:"long",day:"numeric",month:"long"});
+    const status=!scheduled?"prosti dan":skipped?"preskočeno · niz ostane":done?"opravljeno":partial?"delen napredek":"ni opravljeno";
+    calendar+=`<button class="${classes}" data-detail-date="${ds}" ${future?"disabled":""} aria-pressed="${selected}" aria-label="${esc(label)}: ${status}${valueLabel}">${day.getDate()}</button>`;
+  }
+  const selectedDate=parseD(detailSelectedDate);
+  const selectedValue=state.logs[habit.id]?.[detailSelectedDate];
+  const selectedDone=isDone(habit.id,detailSelectedDate),selectedSkipped=isSkipped(habit.id,detailSelectedDate);
+  const selectedNote=state.notes[habit.id]?.[detailSelectedDate]||"";
+  const selectedReflection=state.reflections?.[detailSelectedDate]||{};
+  const selectedMood=MOODS[Number(selectedReflection.mood)];
+  const selectedLabel=selectedDate.toLocaleDateString("sl-SI",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  const selectedScheduled=isScheduledOn(habit,detailSelectedDate);
+  const dayStatus=selectedDone?"Cilj dosežen":selectedSkipped?"Preskočeno · niz ostane":!selectedScheduled?"Prosti dan":metric&&Number(selectedValue)>0?"Napredek zabeležen":"Brez vnosa";
+  const dayValue=metric&&selectedValue!==undefined?` · ${esc(String(selectedValue))} / ${esc(String(habit.metricTarget))} ${esc(String(habit.metricUnit||"enot"))}`:"";
+  const last30=Array.from({length:30},(_,i)=>addDays(new Date(),i-29));
+  const maxValue=metric?(Number(habit.metricTarget)||1):1;
+  const bars=last30.map((day,i)=>{
+    const ds=dstr(day),value=state.logs[habit.id]?.[ds],done=isDone(habit.id,ds),skipped=isSkipped(habit.id,ds),scheduled=isScheduledOn(habit,ds);
+    const ratio=!scheduled||skipped?0:metric?Math.min(1,(Number(value)||0)/maxValue):(done?1:0);
+    const height=Math.max(3,Math.round(ratio*72));
+    const label=day.toLocaleDateString("sl-SI",{day:"numeric",month:"short"});
+    const showLabel=i===0||i===last30.length-1||day.getDate()===1;
+    const status=!scheduled?"prosti dan":skipped?"preskočeno · niz ostane":done?"opravljeno":"še ne";
+    return `<div class="trend-bar-wrap" title="${esc(label)}: ${status}${metric&&value!==undefined?` · ${esc(String(value))} ${esc(String(habit.metricUnit||"enot"))}`:""}"><div class="trend-bar ${done?"is-done":""} ${skipped?"is-skipped":""} ${!scheduled?"is-rest-day":""}" style="height:${height}%"></div>${showLabel?`<span class="trend-label">${esc(label)}</span>`:""}</div>`;
+  }).join("");
+  document.getElementById("detailBody").innerHTML=`
+    <div class="detail-kpis">
+      <div class="detail-kpi"><div class="detail-kpi-value">🔥 ${currentStreak(habit.id)}</div><div class="detail-kpi-label">trenutni niz</div></div>
+      <div class="detail-kpi"><div class="detail-kpi-value">🏆 ${bestStreak(habit.id)}</div><div class="detail-kpi-label">najdaljši niz</div></div>
+      <div class="detail-kpi"><div class="detail-kpi-value">${completion30(habit.id)}%</div><div class="detail-kpi-label">uspešnost · 30 dni</div></div>
+      <div class="detail-kpi"><div class="detail-kpi-value">${totalDone(habit.id)}</div><div class="detail-kpi-label">opravljenih skupaj</div></div>
+    </div>
+    <section class="detail-panel" aria-label="Koledar napredka">
+      <div class="detail-panel-head">
+        <div><h3>Koledar navade</h3><p>Izberi dan za podrobnosti</p></div>
+        <div class="month-nav"><button data-detail-month="-1" aria-label="Prejšnji mesec">‹</button><strong>${esc(monthName)}</strong><button data-detail-month="1" aria-label="Naslednji mesec" ${nextDisabled?"disabled":""}>›</button></div>
+      </div>
+      <div class="detail-calendar">${calendar}</div>
+      <div class="detail-day-legend"><span><i class="legend-mark done"></i>cilj dosežen</span><span><i class="legend-mark partial"></i>delen napredek</span>${selectedSkipped||Object.keys(state.skips?.[habit.id]||{}).length?`<span><i class="legend-mark skipped"></i>preskočeno</span>`:""}${habit.target==="custom"?`<span><i class="legend-mark rest"></i>prosti dan</span>`:""}</div>
+      <div class="detail-day-note"><span class="detail-day-note-icon" aria-hidden="true">${selectedDone?"✅":selectedSkipped?"↶":!selectedScheduled?"☾":metric&&Number(selectedValue)>0?"📈":"📝"}</span><div><strong>${esc(selectedLabel)} · ${dayStatus}${dayValue}</strong><p>${selectedNote?esc(String(selectedNote)):"Za ta dan ni shranjene opombe."}</p>${selectedMood?`<p style="margin-top:5px;color:var(--accent)">${selectedMood.emoji} Počutje: ${selectedMood.label}</p>`:""}</div></div>
+    </section>
+    <section class="detail-panel" aria-label="Napredek zadnjih 30 dni">
+      <div class="detail-panel-head"><div><h3>Zadnjih 30 dni</h3><p>${metric?`Količina glede na cilj ${esc(String(habit.metricTarget))} ${esc(String(habit.metricUnit||"enot"))}`:"Vsak stolpec predstavlja en dan"}</p></div><span class="badge earned">${completion30(habit.id)}% uspešnost</span></div>
+      <div class="detail-trend" role="img" aria-label="Graf napredka v zadnjih 30 dneh">${bars}</div>
+      <div class="detail-trend-legend"><span>${esc(last30[0].toLocaleDateString("sl-SI",{day:"numeric",month:"short"}))}</span><span>danes</span></div>
+    </section>`;
+}
+
+function openHabitDetail(id,trigger){
+  const habit=state.habits.find(item=>item.id===id);
+  if(!habit)return;
+  detailHabitId=id;
+  detailMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
+  detailSelectedDate=todayStr();
+  detailReturnFocus=trigger||document.activeElement;
+  const overlay=document.getElementById("habitDetailOverlay");
+  overlay.classList.add("open");
+  overlay.setAttribute("aria-hidden","false");
+  renderHabitDetail();
+  document.getElementById("detailClose").focus();
+}
+function closeHabitDetail(){
+  const overlay=document.getElementById("habitDetailOverlay");
+  if(!overlay)return;
+  overlay.classList.remove("open");
+  overlay.setAttribute("aria-hidden","true");
+  detailHabitId=null;
+  if(detailReturnFocus&&detailReturnFocus.isConnected)detailReturnFocus.focus();
+}
+document.getElementById("habitStats").addEventListener("click",event=>{
+  const button=event.target.closest("[data-open-detail]");
+  if(button)openHabitDetail(button.dataset.openDetail,button);
+});
+document.getElementById("detailClose").addEventListener("click",closeHabitDetail);
+document.getElementById("habitDetailOverlay").addEventListener("click",event=>{
+  if(event.target.id==="habitDetailOverlay"||event.target.closest("[data-detail-close]"))closeHabitDetail();
+  const month=event.target.closest("[data-detail-month]");
+  if(month&&!month.disabled){detailMonth=new Date(detailMonth.getFullYear(),detailMonth.getMonth()+Number(month.dataset.detailMonth),1);detailSelectedDate=dstr(detailMonth);renderHabitDetail();}
+  const day=event.target.closest("[data-detail-date]");
+  if(day&&!day.disabled){detailSelectedDate=day.dataset.detailDate;renderHabitDetail();}
+});
+document.addEventListener("keydown",event=>{
+  if(!detailHabitId)return;
+  if(event.key==="Escape"){closeHabitDetail();return;}
+  if(event.key==="Tab"){
+    const dialog=document.getElementById("habitDetailDialog");
+    const focusable=Array.from(dialog.querySelectorAll('button:not(:disabled), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')).filter(element=>!element.hidden);
+    if(!focusable.length)return;
+    const first=focusable[0],last=focusable[focusable.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+  }
+});
+
+function renderAll(){ renderToday(); renderCalendar(); renderStats(); if(detailHabitId)renderHabitDetail(); }
 
 /* ================= ACTIONS ================= */
+document.getElementById("habitSearch").addEventListener("input",event=>{
+  habitSearchQuery=event.target.value;
+  renderToday();
+});
+document.getElementById("habitSort").addEventListener("change",event=>{
+  habitSortMode=event.target.value;
+  renderToday();
+});
+document.getElementById("habitCategoryFilter").addEventListener("change",event=>{
+  habitCategoryFilter=event.target.value;
+  renderToday();
+});
 document.getElementById("quickStart").addEventListener("click",e=>{
-  const button=e.target.closest("[data-quick]"); if(!button) return;
-  const q=QUICK_START[Number(button.dataset.quick)]; if(!q) return;
+  const button=e.target.closest("[data-quick]");if(!button)return;
+  const q=QUICK_START[Number(button.dataset.quick)];if(!q)return;
   state.habits.push({id:uid(),...q,color:COLORS[state.habits.length%COLORS.length],createdAt:Date.now()});
-  save(); renderAll();
+  save();renderAll();
+});
+document.getElementById("habitTemplates").addEventListener("click",event=>{
+  const button=event.target.closest("[data-template]");if(!button)return;
+  const template=TEMPLATE_SETS[Number(button.dataset.template)];if(!template)return;
+  const start=state.habits.length,createdAt=Date.now();
+  const additions=template.habits.map((habit,index)=>({
+    id:uid(),...habit,weekdays:habit.weekdays||[],color:COLORS[(start+index)%COLORS.length],createdAt
+  }));
+  state.habits.push(...additions);
+  save();renderAll();
+  showToast(`${template.name}: dodane so ${additions.length} navade. Zdaj jih lahko prilagodiš.`,"success",5000);
 });
 document.getElementById("quickActions").addEventListener("click",e=>{
+  const unskip=e.target.closest("[data-fast-unskip]");
+  if(unskip){setSkipped(unskip.dataset.fastUnskip,todayStr(),false);save();renderAll();return;}
   const toggle=e.target.closest("[data-fast-toggle]");
   if(toggle){
     const id=toggle.dataset.fastToggle;
     state.logs[id]=state.logs[id]||{};
-    if(state.logs[id][todayStr()]) delete state.logs[id][todayStr()];
+    if(isSkipped(id,todayStr())){setSkipped(id,todayStr(),false);state.logs[id][todayStr()]=true;}
+    else if(state.logs[id][todayStr()])delete state.logs[id][todayStr()];
     else state.logs[id][todayStr()]=true;
     save();renderAll();
-    if(state.habits.length && state.habits.every(habitDoneToday)) celebrate();
+    if(allDueHabitsDone())celebrate();
     return;
   }
   const metric=e.target.closest("[data-fast-metric]");
@@ -678,23 +1321,23 @@ document.getElementById("quickActions").addEventListener("click",e=>{
     });
   }
 });
-document.getElementById("habitList").addEventListener("click", e=>{
-  const t = e.target.closest("[data-toggle]");
-  const ed = e.target.closest("[data-edit]");
+document.getElementById("habitList").addEventListener("click",e=>{
+  const clearSearch=e.target.closest("[data-clear-search]");
+  if(clearSearch){habitSearchQuery="";habitCategoryFilter="";document.getElementById("habitSearch").value="";document.getElementById("habitCategoryFilter").value="";renderToday();document.getElementById("habitSearch").focus();return;}
+  const t=e.target.closest("[data-toggle]"),ed=e.target.closest("[data-edit]"),skip=e.target.closest("[data-skip-toggle]");
+  if(skip){
+    const id=skip.dataset.skipToggle;
+    setSkipped(id,todayStr(),!isSkipped(id,todayStr()));
+    save();renderAll();return;
+  }
   if(t){
-    const id = t.dataset.toggle, h = state.habits.find(x=>x.id===id);
-    if(h.target==="daily"){
-      state.logs[id] = state.logs[id]||{};
-      if(state.logs[id][todayStr()]) delete state.logs[id][todayStr()];
-      else state.logs[id][todayStr()] = true;
-    } else {
-      // weekly: toggle today
-      state.logs[id] = state.logs[id]||{};
-      if(state.logs[id][todayStr()]) delete state.logs[id][todayStr()];
-      else state.logs[id][todayStr()] = true;
-    }
-    save(); renderAll();
-    if(state.habits.length && state.habits.every(habitDoneToday)) celebrate();
+    const id=t.dataset.toggle;
+    state.logs[id]=state.logs[id]||{};
+    if(isSkipped(id,todayStr())){setSkipped(id,todayStr(),false);state.logs[id][todayStr()]=true;}
+    else if(state.logs[id][todayStr()])delete state.logs[id][todayStr()];
+    else state.logs[id][todayStr()]=true;
+    save();renderAll();
+    if(allDueHabitsDone())celebrate();
   }
   if(ed) openModal(ed.dataset.edit);
   const noteToggle=e.target.closest("[data-note-toggle]");
@@ -717,23 +1360,32 @@ document.getElementById("habitList").addEventListener("click", e=>{
     const id=valueSave.dataset.valueSave;
     const input=document.querySelector(`[data-value-input="${id}"]`);
     const value=input.value===""?NaN:Number(input.value);
-    if(!Number.isFinite(value)||value<0){input.focus();return;}
+    if(!Number.isFinite(value)||value<0||value>MAX_METRIC){showToast("Vnesi količino med 0 in 1.000.000.000.","error");input.focus();return;}
     state.logs[id]=state.logs[id]||{};
     state.logs[id][todayStr()]=value;
-    save(); renderAll();
-    if(state.habits.length && state.habits.every(habitDoneToday)) celebrate();
+    setSkipped(id,todayStr(),false);
+    save();renderAll();
+    if(allDueHabitsDone())celebrate();
   }
 });
 document.getElementById("historyDate").addEventListener("change",renderHistory);
 document.getElementById("historyList").addEventListener("click",e=>{
   const ds=document.getElementById("historyDate").value||todayStr();
   const toggle=e.target.closest("[data-history-toggle]");
+  const skip=e.target.closest("[data-history-skip]");
   const valueSave=e.target.closest("[data-history-save-value]");
   const noteSave=e.target.closest("[data-history-save-note]");
+  if(skip){
+    const id=skip.dataset.historySkip;
+    setSkipped(id,ds,!isSkipped(id,ds));
+    save();renderAll();return;
+  }
   if(toggle){
     const id=toggle.dataset.historyToggle;
     state.logs[id]=state.logs[id]||{};
-    if(state.logs[id][ds]) delete state.logs[id][ds]; else state.logs[id][ds]=true;
+    if(isSkipped(id,ds)){setSkipped(id,ds,false);state.logs[id][ds]=true;}
+    else if(state.logs[id][ds])delete state.logs[id][ds];
+    else state.logs[id][ds]=true;
     save();renderAll();
   }
   if(valueSave){
@@ -742,8 +1394,8 @@ document.getElementById("historyList").addEventListener("click",e=>{
     if(input.value==="") delete (state.logs[id]||{})[ds];
     else{
       const value=Number(input.value);
-      if(!Number.isFinite(value)||value<0){input.focus();return;}
-      state.logs[id]=state.logs[id]||{};state.logs[id][ds]=value;
+      if(!Number.isFinite(value)||value<0||value>MAX_METRIC){showToast("Vnesi količino med 0 in 1.000.000.000.","error");input.focus();return;}
+      state.logs[id]=state.logs[id]||{};state.logs[id][ds]=value;setSkipped(id,ds,false);
     }
     save();renderAll();
   }
@@ -758,62 +1410,112 @@ document.getElementById("historyList").addEventListener("click",e=>{
 });
 
 /* tabs */
-document.querySelectorAll(".tab").forEach(tab=>{
-  tab.addEventListener("click", ()=>{
-    document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
-    tab.classList.add("active");
-    ["today","calendar","stats"].forEach(v=>{
-      document.getElementById("view-"+v).classList.toggle("hidden", v!==tab.dataset.view);
-    });
+const tabs=Array.from(document.querySelectorAll(".tab"));
+function selectTab(tab){
+  tabs.forEach(item=>{
+    const selected=item===tab;
+    item.classList.toggle("active",selected);
+    item.setAttribute("aria-selected",String(selected));
+    item.tabIndex=selected?0:-1;
+  });
+  ["today","calendar","stats"].forEach(view=>{
+    document.getElementById("view-"+view).classList.toggle("hidden",view!==tab.dataset.view);
+  });
+}
+tabs.forEach((tab,index)=>{
+  tab.addEventListener("click",()=>selectTab(tab));
+  tab.addEventListener("keydown",event=>{
+    let next=null;
+    if(event.key==="ArrowRight")next=tabs[(index+1)%tabs.length];
+    else if(event.key==="ArrowLeft")next=tabs[(index-1+tabs.length)%tabs.length];
+    else if(event.key==="Home")next=tabs[0];
+    else if(event.key==="End")next=tabs[tabs.length-1];
+    if(next){event.preventDefault();next.focus();selectTab(next);}
   });
 });
 
 /* ================= MODAL ================= */
 const overlay = document.getElementById("overlay");
 function buildPicks(){
-  document.getElementById("iconPick").innerHTML = ICONS.map(ic=>
-    `<button class="pick ${ic===selIcon?"sel":""}" data-icon="${ic}">${ic}</button>`).join("");
-  document.getElementById("colorPick").innerHTML = COLORS.map(c=>
-    `<button class="pick color ${c===selColor?"sel":""}" data-color="${c}" style="background:${c}"></button>`).join("");
+  document.getElementById("iconPick").innerHTML=ICONS.map(ic=>
+    `<button type="button" class="pick ${ic===selIcon?"sel":""}" data-icon="${ic}" aria-label="Ikona ${ic}" aria-pressed="${ic===selIcon}">${ic}</button>`).join("");
+  document.getElementById("colorPick").innerHTML=COLORS.map(color=>
+    `<button type="button" class="pick color ${color===selColor?"sel":""}" data-color="${color}" aria-label="Barva ${color}" aria-pressed="${color===selColor}" style="background:${color}"></button>`).join("");
 }
-document.getElementById("iconPick").addEventListener("click",e=>{
-  const b=e.target.closest("[data-icon]"); if(!b)return; selIcon=b.dataset.icon; buildPicks();
+document.getElementById("iconPick").addEventListener("click",event=>{
+  const button=event.target.closest("[data-icon]");if(!button)return;
+  selIcon=button.dataset.icon;buildPicks();document.querySelector(`[data-icon="${selIcon}"]`)?.focus();
 });
-document.getElementById("colorPick").addEventListener("click",e=>{
-  const b=e.target.closest("[data-color]"); if(!b)return; selColor=b.dataset.color; buildPicks();
+document.getElementById("colorPick").addEventListener("click",event=>{
+  const button=event.target.closest("[data-color]");if(!button)return;
+  selColor=button.dataset.color;buildPicks();document.querySelector(`[data-color="${selColor}"]`)?.focus();
 });
 function openModal(id){
-  editingId = id||null;
-  const h = id? state.habits.find(x=>x.id===id) : null;
-  document.getElementById("modalTitle").textContent = h? "Uredi navado":"Nova navada";
-  document.getElementById("fName").value = h? h.name : "";
-  document.getElementById("fTarget").value = h? h.target : "daily";
-  document.getElementById("fMetricTarget").value = h && h.metricTarget ? h.metricTarget : "";
-  document.getElementById("fMetricUnit").value = h? (h.metricUnit||"") : "";
-  selIcon = h? h.icon : ICONS[0];
-  selColor = h? h.color : COLORS[0];
-  document.getElementById("deleteBtn").classList.toggle("hidden", !h);
+  editingId=id||null;
+  const h=id?state.habits.find(x=>x.id===id):null;
+  document.getElementById("modalTitle").textContent=h?"Uredi navado":"Nova navada";
+  document.getElementById("fName").value=h?h.name:"";
+  document.getElementById("fCategory").value=h?h.category||"":"";
+  document.getElementById("fTarget").value=h?h.target:"daily";
+  document.getElementById("fMetricTarget").value=h&&h.metricTarget?h.metricTarget:"";
+  document.getElementById("fMetricUnit").value=h?(h.metricUnit||""):"";
+  const selectedWeekdays=h&&Array.isArray(h.weekdays)?habitWeekdays(h):[1,3,5];
+  document.querySelectorAll('input[name="fWeekday"]').forEach(input=>input.checked=selectedWeekdays.includes(Number(input.value)));
+  document.getElementById("weekdayField").classList.toggle("hidden",document.getElementById("fTarget").value!=="custom");
+  selIcon=h?h.icon:ICONS[0];
+  selColor=h?h.color:COLORS[0];
+  document.getElementById("deleteBtn").classList.toggle("hidden",!h);
   buildPicks();
+  modalReturnFocus=document.activeElement;
+  overlay.setAttribute("aria-hidden","false");
   overlay.classList.add("open");
   setTimeout(()=>document.getElementById("fName").focus(),50);
 }
-function closeModal(){ overlay.classList.remove("open"); }
+function closeModal(){
+  overlay.classList.remove("open");
+  overlay.setAttribute("aria-hidden","true");
+  if(modalReturnFocus&&modalReturnFocus.isConnected)modalReturnFocus.focus();
+  modalReturnFocus=null;
+}
 document.getElementById("addBtn").addEventListener("click",()=>openModal(null));
 document.getElementById("cancelBtn").addEventListener("click",closeModal);
-overlay.addEventListener("click",e=>{ if(e.target===overlay) closeModal(); });
+document.getElementById("fTarget").addEventListener("change",event=>{
+  document.getElementById("weekdayField").classList.toggle("hidden",event.target.value!=="custom");
+});
+overlay.addEventListener("click",e=>{if(e.target===overlay)closeModal();});
+document.addEventListener("keydown",event=>{
+  if(!overlay.classList.contains("open"))return;
+  if(event.key==="Escape"){closeModal();return;}
+  if(event.key!=="Tab")return;
+  const modal=overlay.querySelector(".modal");
+  const focusable=Array.from(modal.querySelectorAll('button:not(:disabled),input:not([type="hidden"]):not(:disabled),select:not(:disabled),textarea:not(:disabled)')).filter(element=>!element.closest(".hidden"));
+  if(!focusable.length)return;
+  const first=focusable[0],last=focusable[focusable.length-1];
+  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+});
 document.getElementById("saveBtn").addEventListener("click",()=>{
   const name = document.getElementById("fName").value.trim();
   if(!name){ document.getElementById("fName").focus(); return; }
-  const target = document.getElementById("fTarget").value;
+  const target=document.getElementById("fTarget").value;
+  const category=HABIT_CATEGORIES.some(item=>item.id===document.getElementById("fCategory").value)?document.getElementById("fCategory").value:"";
+  const weekdays=Array.from(document.querySelectorAll('input[name="fWeekday"]:checked')).map(input=>Number(input.value));
+  const weekdayHelp=document.getElementById("weekdayHelp");
+  weekdayHelp.textContent="Izberi dneve, ko se navada pričakuje. Prosti dnevi ne prekinejo niza.";
+  if(target==="custom"&&!weekdays.length){
+    weekdayHelp.textContent="Izberi vsaj en dan v tednu.";
+    document.querySelector('input[name="fWeekday"]').focus();
+    return;
+  }
   const rawMetric=document.getElementById("fMetricTarget").value.trim();
   const metricTarget=rawMetric?Number(rawMetric):0;
-  if(rawMetric && (!Number.isFinite(metricTarget)||metricTarget<=0)){document.getElementById("fMetricTarget").focus();return;}
+  if(rawMetric&&(!Number.isFinite(metricTarget)||metricTarget<=0||metricTarget>MAX_METRIC)){showToast("Količinski cilj mora biti večji od 0 in največ 1.000.000.000.","error");document.getElementById("fMetricTarget").focus();return;}
   const metricUnit=document.getElementById("fMetricUnit").value.trim();
   if(editingId){
     const h = state.habits.find(x=>x.id===editingId);
-    Object.assign(h,{name,icon:selIcon,color:selColor,target,metricTarget,metricUnit});
+    Object.assign(h,{name,category,icon:selIcon,color:selColor,target,weekdays,metricTarget,metricUnit});
   } else {
-    state.habits.push({id:uid(),name,icon:selIcon,color:selColor,target,metricTarget,metricUnit,createdAt:Date.now()});
+    state.habits.push({id:uid(),name,category,icon:selIcon,color:selColor,target,weekdays,metricTarget,metricUnit,createdAt:Date.now()});
   }
   save(); renderAll(); closeModal();
 });
@@ -822,24 +1524,34 @@ document.getElementById("deleteBtn").addEventListener("click",()=>{
   state.habits = state.habits.filter(h=>h.id!==editingId);
   delete state.logs[editingId];
   delete state.notes[editingId];
+  delete state.skips[editingId];
   save(); renderAll(); closeModal();
 });
 document.getElementById("fName").addEventListener("keydown",e=>{ if(e.key==="Enter") document.getElementById("saveBtn").click(); });
 
 /* ================= THEME / IO ================= */
 function applyTheme(){
-  document.documentElement.dataset.theme = state.theme;
-  document.getElementById("themeBtn").textContent = state.theme==="dark" ? "🌙" : "☀️";
+  document.documentElement.dataset.theme=state.theme;
+  const button=document.getElementById("themeBtn");
+  button.textContent=state.theme==="dark"?"🌙":"☀️";
+  button.setAttribute("aria-label",state.theme==="dark"?"Vklopi svetlo temo":"Vklopi temno temo");
 }
 document.getElementById("themeBtn").addEventListener("click",()=>{
   state.theme = state.theme==="dark" ? "light" : "dark"; save(); applyTheme();
 });
 document.getElementById("exportBtn").addEventListener("click",()=>{
-  const blob = new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "habitflow-podatki.json"; a.click();
-  URL.revokeObjectURL(a.href);
+  flushReflectionSave();
+  try{
+    const backup={...state,backupFormat:"habitflow",backupVersion:1,exportedAt:new Date().toISOString()};
+    const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob),link=document.createElement("a");
+    link.href=url;link.download=`habitflow-varnostna-kopija-${todayStr()}.json`;link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    showToast("Varnostna kopija je pripravljena za prenos.","success");
+  }catch(error){
+    console.error("HabitFlow izvoza ni mogel ustvariti:",error);
+    showToast("Izvoz ni uspel. Poskusi znova ali preveri prostor v brskalniku.","error",8000);
+  }
 });
 document.getElementById("importBtn").addEventListener("click",()=>document.getElementById("importFile").click());
 document.getElementById("shareBtn").addEventListener("click",()=>{
@@ -850,17 +1562,26 @@ document.getElementById("shareBtn").addEventListener("click",()=>{
 document.getElementById("importFile").addEventListener("change",e=>{
   const f = e.target.files[0]; if(!f) return;
   const r = new FileReader();
-  r.onload = ()=>{ try{
-    const data = normalizeState(JSON.parse(r.result));
-    if(data && Array.isArray(data.habits)){ state = data; save(); applyTheme(); renderAll(); alert("Podatki uvoženi! ✅"); }
-    else alert("Neveljavna datoteka.");
-  }catch(err){ alert("Napaka pri uvozu."); } };
+  r.onload=()=>{try{
+    const parsed=JSON.parse(r.result);
+    if(!parsed||typeof parsed!=="object"||!Array.isArray(parsed.habits)){showToast("Neveljavna datoteka HabitFlow.","error",7000);return;}
+    if(parsed.backupFormat&&parsed.backupFormat!=="habitflow"){showToast("Ta datoteka ni varnostna kopija HabitFlowa.","error",7000);return;}
+    if(Number(parsed.backupVersion)>1){showToast("Ta varnostna kopija je iz novejše različice aplikacije.","error",7000);return;}
+    const data=normalizeState(parsed);
+    const removed=Math.max(0,parsed.habits.length-data.habits.length);
+    const hasExistingData=!!(state.reminderEnabled||state.reminderTime!=="19:00"||state.habits.length||Object.keys(state.reflections||{}).length||Object.values(state.logs||{}).some(log=>Object.keys(log||{}).length)||Object.values(state.notes||{}).some(notes=>Object.keys(notes||{}).length)||Object.values(state.skips||{}).some(skips=>Object.keys(skips||{}).length));
+    if(hasExistingData&&!confirm("Uvoz bo zamenjal vse podatke HabitFlowa v tem brskalniku. Pred nadaljevanjem izvozi varnostno kopijo, če je še nimaš. Želiš nadaljevati?"))return;
+    flushReflectionSave();
+    state=data;save();applyTheme();renderAll();
+    showToast(removed?`Uvoz končan; ${removed} neveljavnih navad je bilo izpuščenih.`:"Varnostna kopija je bila uspešno uvožena.",removed?"info":"success",6500);
+  }catch(error){showToast("Datoteke ni bilo mogoče uvoziti. Preveri, da je JSON veljaven.","error",7000);}};
   r.readAsText(f);
   e.target.value="";
 });
 document.getElementById("resetBtn").addEventListener("click",()=>{
   if(confirm("Res počistim VSE podatke? Tega ni mogoče razveljaviti.")){
-    state = {habits:[],logs:{},notes:{},theme:state.theme}; save(); renderAll();
+    flushReflectionSave();
+    state={habits:[],logs:{},notes:{},skips:{},reflections:{},theme:state.theme};save();renderAll();
   }
 });
 
@@ -872,8 +1593,9 @@ function renderReminder(){
   document.getElementById("reminderBtn").textContent=enabled?"Izklopi opomnik":"Vklopi opomnik";
   document.getElementById("reminderBtn").classList.toggle("ghost",enabled);
   const status=document.getElementById("reminderStatus");
+  const notificationsAllowed="Notification" in window&&Notification.permission==="granted";
   status.textContent=enabled
-    ? `Opomnik je vklopljen za ${timeInput.value}. Deluje, ko je ta stran odprta.`
+    ? notificationsAllowed?`Opomnik je vklopljen za ${timeInput.value}. Deluje, ko je ta stran odprta.`:`Opomnik je nastavljen za ${timeInput.value}, vendar obvestila niso dovoljena v tem brskalniku.`
     : "Opomnik je izklopljen.";
 }
 document.getElementById("reminderTime").addEventListener("change",e=>{
@@ -894,11 +1616,11 @@ document.getElementById("reminderBtn").addEventListener("click",async()=>{
   save(); renderReminder(); checkReminder();
 });
 function checkReminder(){
-  if(!state.reminderEnabled) return;
+  if(!state.reminderEnabled||!("Notification" in window)||Notification.permission!=="granted")return;
   const now=new Date(), nowMinutes=now.getHours()*60+now.getMinutes();
   const [hh,mm]=(state.reminderTime||"19:00").split(":").map(Number);
   if(nowMinutes<hh*60+mm || localStorage.getItem("habitflow_notified_"+todayStr())=== "1") return;
-  const pending=state.habits.filter(h=>!habitDoneToday(h));
+  const pending=state.habits.filter(h=>isDueToday(h)&&!isSkipped(h.id,todayStr())&&!habitDoneToday(h));
   if(!pending.length) return;
   localStorage.setItem("habitflow_notified_"+todayStr(),"1");
   const names=pending.slice(0,3).map(h=>h.name).join(", ");
@@ -911,6 +1633,7 @@ function checkReminder(){
 
 /* ================= CONFETTI ================= */
 function celebrate(){
+  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
   const c = document.getElementById("confetti"), ctx = c.getContext("2d");
   c.width = innerWidth; c.height = innerHeight;
   const colors = ["#6c8cff","#3ddc84","#ffb020","#ff6b6b","#a06cff","#4cc9f0"];
