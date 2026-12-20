@@ -21,7 +21,7 @@ final class NativeWebTestSupport {
         long deadline = System.currentTimeMillis() + 30000;
         do {
             if ("true".equals(evaluate(scenario,
-                "typeof renderAll === 'function' && typeof state !== 'undefined' && !!document.getElementById('onboardingAdd')"))) return;
+                "typeof renderAll === 'function' && typeof state !== 'undefined' && !!document.getElementById('onboardingAdd') && window.Capacitor?.isNativePlatform?.() && window.Capacitor?.isPluginAvailable?.('HabitFiles') && typeof window.Capacitor?.Plugins?.HabitFiles?.saveDocument === 'function'"))) return;
             Thread.sleep(250);
         } while (System.currentTimeMillis() < deadline);
         fail("Bundled HabitFlow did not become ready in the native WebView");
