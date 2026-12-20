@@ -12,7 +12,7 @@ for path in Path('app/build/outputs/androidTest-results').rglob('*.xml'):
     except ET.ParseError:
         continue
     for failure in root.iter('failure'):
-        lines = [failure.get('message', 'Instrumentation test failed')]
+        lines = [failure.get('message') or (failure.text or 'Instrumentation test failed').splitlines()[0]]
         lines += [line.strip() for line in (failure.text or '').splitlines() if 'app.habitflow.mobile.' in line]
         for line in lines[:4]:
             print('::error::' + line.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))
