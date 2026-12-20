@@ -412,8 +412,9 @@
     </div>
     <div class="header-actions">
       <button class="icon-btn" id="themeBtn" title="Tema" aria-label="Vklopi svetlo temo">🌙</button>
-      <button class="icon-btn" id="exportBtn" title="Izvozi podatke" aria-label="Izvozi podatke">⬇️</button>
-      <button class="icon-btn" id="importBtn" title="Uvozi podatke" aria-label="Uvozi podatke">⬆️</button>
+      <button class="icon-btn" id="exportBtn" title="Varnostna kopija JSON" aria-label="Izvozi varnostno kopijo JSON">⬇️</button>
+      <button class="icon-btn" id="csvExportBtn" title="Izvozi dejavnosti CSV" aria-label="Izvozi dejavnosti CSV">📊</button>
+      <button class="icon-btn" id="importBtn" title="Uvozi varnostno kopijo JSON" aria-label="Uvozi varnostno kopijo JSON">⬆️</button>
       <button class="icon-btn" id="shareBtn" title="Deli HabitFlow" aria-label="Deli HabitFlow">🔗</button>
       <button class="icon-btn" id="installBtn" title="Namesti HabitFlow" aria-label="Namesti HabitFlow">📲</button>
       <input type="file" id="importFile" accept=".json" class="hidden">
@@ -1633,6 +1634,33 @@ function applyTheme(){
 }
 document.getElementById("themeBtn").addEventListener("click",()=>{
   state.theme = state.theme==="dark" ? "light" : "dark"; save(); applyTheme();
+});
+function buildActivityCsv(sourceState=state){
+  const quote=value=>`"${String(value??"").replace(/"/g,'""')}"`;
+  const rows=[["Datum","Navada","Kategorija","Status","Količina","Enota","Urnik","Opomba","Arhivirana"]];
+  for(const habit of sourceState.habits||[]){
+    const id=String(habit.id),logs=sourceState.logs?.[id]||{},notes=sourceState.notes?.[id]||{},skips=sourceState.skips?.[id]||{};
+    const dates=[...new Set([...Object.keys(logs),...Object.keys(notes),...Object.keys(skips)])].filter(validDateString).sort();
+    for(const date of dates){
+      const hasValue=Object.prototype.hasOwnProperty.call(logs,date),value=logs[date],skipped=skips[date]===true;
+      const metricTarget=Number(habit.metricTarget),done=!skipped&&hasValue&&(value===true||(metricTarget>0?Number(value)>=metricTarget:!!value));
+      const status=skipped?"Preskočeno":done?"Opravljeno":hasValue?"Delno opravljeno":"Opomba";
+      rows.push([date,habit.name,categoryLabel(habit.category),status,value===true?"":hasValue?value:"",habit.metricUnit||"",scheduleLabel(habit),notes[date]||"",habit.archived?`Da (${habit.archivedAt||"brez datuma"})`:"Ne"]);
+    }
+  }
+  return "\uFEFF"+rows.map(row=>row.map(quote).join(";")).join("\r\n")+"\r\n";
+}
+document.getElementById("csvExportBtn").addEventListener("click",()=>{
+  try{
+    const blob=new Blob([buildActivityCsv()],{type:"text/csv;charset=utf-8"});
+    const url=URL.createObjectURL(blob),link=document.createElement("a");
+    link.href=url;link.download=`habitflow-dejavnosti-${todayStr()}.csv`;link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    showToast("Izvoz dejavnosti CSV je pripravljen za prenos.","success");
+  }catch(error){
+    console.error("HabitFlow CSV izvoza ni mogel ustvariti:",error);
+    showToast("Izvoz CSV ni uspel. Poskusi znova.","error",8000);
+  }
 });
 document.getElementById("exportBtn").addEventListener("click",()=>{
   flushReflectionSave();

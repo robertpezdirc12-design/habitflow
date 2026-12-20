@@ -1,20 +1,39 @@
 # HabitFlow
 
-HabitFlow is a Slovenian, offline-capable habit tracker PWA. It supports daily, weekly, and custom weekday schedules, quantity-based goals, skippable days that preserve streaks, per-habit notes and progress details, private daily mood reflections, and both shared and per-habit reminder times (notifications require the app to be open). New users can start with editable starter packs for a morning routine, wellbeing, or learning and focus. Habits can be archived without deleting their history, restored later, and grouped into categories such as health, learning, work, or home, then filtered alongside search. The today view also supports sorting by completion status, name, or current streak. Habit data is stored locally in the browser; this project does not currently include cloud sync or native OS widgets.
+HabitFlow is a Slovenian-language, offline-capable habit tracker PWA. It stores data locally in the browser; there is currently no cloud sync or native OS widget support.
 
-## Build
+## Features
 
-Requires Node.js.
+- Daily, weekly, or custom weekday schedules, including skippable days that preserve streaks.
+- Quantity goals, per-habit notes, progress details, completion history, statistics, and private daily mood reflections.
+- Shared and per-habit reminders. Browser notifications require permission and HabitFlow to be open.
+- Editable starter packs, categories, search, and sorting by completion, name, or streak.
+- Habit archiving that retains history, with the option to restore archived habits later.
+- JSON backups for complete data portability, plus CSV export of habit activity for spreadsheets.
+- Light and dark themes; installable as a PWA and available offline after the first visit.
+
+## Run locally
+
+Requires Node.js; the project has no third-party runtime dependencies.
 
 ```sh
 npm run build
 ```
 
-This generates the static site in `dist/`. Run `npm test` to verify archive history and backup-merge behavior.
+This generates the static site in `dist/`. Serve `dist/` with a local static HTTP server for a preview. Use HTTPS when deploying so install and service-worker features work.
 
-## Data backup
+Run the regression tests with:
 
-Use the download and upload buttons in the app header to export or restore a versioned JSON backup. The backup includes shared and per-habit reminder times and the shared enabled setting, but notification permission itself remains controlled by each browser. Before importing, HabitFlow previews the backup and lets you replace all local data or merge it. During a merge, existing local records take precedence for matching habits and dates; missing records are added. Backup files are limited to 10 MB.
+```sh
+npm test
+```
+
+## Data export and backup
+
+- **CSV activity export:** use the chart button in the app header. It exports recorded habit dates, completion/skipped status, quantities, notes, schedules, and archive information in a spreadsheet-friendly UTF-8 CSV file. Entries with no recorded activity are omitted.
+- **JSON backup:** use the download button to export habits, logs, notes, skips, reflections, theme, and reminder settings. Use the upload button to restore a backup. Before importing, HabitFlow previews it and lets you replace all local data or merge it. During a merge, existing local records take precedence for matching habits and dates; missing records are added. Backup files are limited to 10 MB. Notification permission remains controlled by each browser and is not transferred in a backup.
+
+Because app data is stored only in the current browser, keep a JSON backup if you want to move data to another device or protect it from browser storage being cleared.
 
 ## Deploy
 
@@ -23,8 +42,6 @@ For a static hosting provider, use:
 - Build command: `npm run build`
 - Output directory: `dist`
 
-Serve the site over HTTPS so install and service-worker features work. For a local quick preview, serve the contents of `dist/` with a static HTTP server.
-
 ## Privacy and credentials
 
-Do not commit API keys, database passwords, `.env` files, or access tokens. No backend credentials are needed to build or run the current PWA.
+HabitFlow does not currently require a backend or API credentials. Do not commit API keys, database passwords, `.env` files, or access tokens.
