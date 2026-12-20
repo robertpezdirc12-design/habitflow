@@ -143,3 +143,53 @@ and restores the original JSON around the test, but **run on disposable test dat
 It is not a physical touch, force-stop/process-death, system document-picker,
 permission-dialog, backup-import or full accessibility test. Test-only synthetic
 habits are not added to the production site.
+
+### Native document-picker cancellation coverage
+
+[Run 50655592705](https://github.com/robertpezdirc12-design/habitflow/actions/runs/50655592705)
+passed for `b5dfc082ff6f763b54a800d7ee16e4668e85e4d2`, including the API 35
+`DocumentPickerTest`, JVM/lint/build checks and web tests (44 Node tests and 23
+Chromium checks).
+
+The export helper now uses the native-injected `Capacitor.Plugins.HabitFiles`
+when present. The bundled native bridge does not expose the core JavaScript
+`registerPlugin` helper, so requiring that helper prevented native exports.
+A fallback still supports environments which do supply it; the regular browser
+path remains unchanged.
+
+The new instrumentation test invokes JSON export through the real WebView/native
+bridge and uses UI Automator to detect the real Android DocumentsUI and press Back.
+It verifies two consecutive cancelled exports, the cancellation result/message,
+and unchanged persisted JSON. No Intent or native export plugin is mocked.
+
+This is **not** successful-file-write coverage. JSON/CSV/PNG bytes, import roundtrips,
+external providers, storage errors and picker process-death recovery remain release
+gates. Existing lifecycle tests and physical-device limitations still apply.
+
+### Verified Downloads write and JSON import roundtrip
+
+For `ba45c5faea3993d0e64a8a7462016a1de1da932b`, both
+[push run 50657591092](https://github.com/robertpezdirc12-design/habitflow/actions/runs/50657591092)
+and [PR run 50657595945](https://github.com/robertpezdirc12-design/habitflow/actions/runs/50657595945)
+finished successfully. The push run required one rerun of its failed web job; the
+PR web job passed independently. The original web-job failure was not diagnosed,
+so this is not a claim that an intermittent CI issue was fixed.
+
+`DocumentRoundTripTest` on the API 35 emulator now verifies:
+- real DocumentsUI Save to the local Downloads provider for JSON, CSV and PNG;
+- byte-for-byte equality with the original payload, including Unicode JSON/CSV;
+- a real tap on the import button (the file input needs user activation), selecting
+  the exported JSON through DocumentsUI and receiving the existing import preview;
+- no data replacement until the confirmation button is clicked;
+- restored habit name/completion and persistence after Android activity recreation.
+
+Only uniquely named `habitflow-ci-<timestamp>` files created by this test are deleted.
+The test restores its original JSON snapshot; nevertheless run it only with
+**disposable emulator data**. Shell read access is used by the instrumentation
+harness to verify file bytes; no broad storage permission was added to the app.
+The PNG fixture tests binary transport, not Canvas image rendering.
+
+This closes local Downloads write/JSON replacement-import coverage on API 35,
+not external/cloud providers, native merge-import, storage-full errors, picker
+process death, API 24 or physical-device compatibility. Previous evidence sections
+above describe the narrower coverage of their historical commits.

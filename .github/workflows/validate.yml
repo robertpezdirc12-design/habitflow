@@ -28,13 +28,23 @@ jobs:
           node-version: '22.22.0'
           cache: npm
       - run: npm ci
-      - run: npm run test:all
+      - name: Run web checks
+        shell: bash
+        run: |
+          if ! npm run test:all > "$RUNNER_TEMP/web-tests.log" 2>&1; then
+            grep -E -A 3 '^FAIL|^not ok|error:' "$RUNNER_TEMP/web-tests.log" | head -n 8 | sed 's/^/::error::/' || true
+            tail -n 25 "$RUNNER_TEMP/web-tests.log"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/web-tests.log"
       - name: Browser reports
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: browser-reports-${{ github.sha }}
-          path: .cache/browser-tests/
+          path: |
+            .cache/browser-tests/
+            ${{ runner.temp }}/web-tests.log
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7

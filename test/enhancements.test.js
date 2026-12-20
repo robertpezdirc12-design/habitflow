@@ -262,3 +262,9 @@ test('update prompt can be deferred and cancelled without changing stored data',
   w.offerAppUpdate({});assert.equal(w.document.getElementById('updateNotice').classList.contains('hidden'),false);
   assert.equal(w.eval('state.habits.length'),1);
 });
+test('Android bundled bridge exports with its injected plugin without core registerPlugin',async t=>{
+  let received;
+  const w=boot(t,null,w=>{w.Capacitor={isNativePlatform:()=>true,getPlatform:()=>"android",isPluginAvailable:()=>true,Plugins:{HabitFiles:{saveDocument:async input=>{received=input;return {cancelled:true};}}}};});
+  assert.equal(await w.exportDocument(new w.Blob(['{}'],{type:'application/json'}),'backup.json'),false);
+  assert.equal(received.filename,'backup.json');assert.equal(received.base64,'e30=');
+});
