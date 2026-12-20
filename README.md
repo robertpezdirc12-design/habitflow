@@ -14,7 +14,7 @@ This generates the static site in `dist/`.
 
 ## Data backup
 
-Use the download and upload buttons in the app header to export or restore a versioned JSON backup. The backup includes shared and per-habit reminder times and the shared enabled setting, but notification permission itself remains controlled by each browser. Importing a backup replaces the data in the current browser and asks for confirmation first.
+Use the download and upload buttons in the app header to export or restore a versioned JSON backup. The backup includes shared and per-habit reminder times and the shared enabled setting, but notification permission itself remains controlled by each browser. Before importing, HabitFlow previews the backup and lets you replace all local data or merge it. During a merge, existing local records take precedence for matching habits and dates; missing records are added. Backup files are limited to 10 MB.
 
 ## Deploy
 

@@ -319,6 +319,16 @@
     box-shadow:var(--shadow);animation:pop .3s ease both;max-height:90vh;overflow-y:auto;
   }
   .modal h3{font-size:19px;margin-bottom:16px}
+  #importReviewOverlay{z-index:90}
+  .import-review-modal{max-width:520px}
+  .import-review-summary{color:var(--text);font-size:14px;line-height:1.55;margin-bottom:10px}
+  .import-review-details{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card2);color:var(--muted);font-size:12px;line-height:1.6;white-space:pre-wrap}
+  .import-review-policy{margin-top:10px;color:var(--muted);font-size:11px;line-height:1.5}
+  .import-review-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+  .import-review-actions button{min-height:42px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card2);color:var(--text);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+  .import-review-actions button:hover{border-color:var(--accent)}
+  .import-review-actions .replace-import{border-color:rgba(255,107,107,.45);color:var(--red)}
+  .import-review-actions .cancel-import{grid-column:1/-1;background:transparent;color:var(--muted)}
   .field{margin-bottom:14px}
   .field label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:6px}
   .field input[type=text],.field input[type=time],.field select{
@@ -579,6 +589,20 @@
   </div>
 </div>
 
+<div class="overlay" id="importReviewOverlay" aria-hidden="true">
+  <section class="modal import-review-modal" role="dialog" aria-modal="true" aria-labelledby="importReviewTitle" aria-describedby="importReviewSummary importReviewDetails">
+    <h3 id="importReviewTitle">Pregled uvoza varnostne kopije</h3>
+    <p class="import-review-summary" id="importReviewSummary"></p>
+    <div class="import-review-details" id="importReviewDetails"></div>
+    <p class="import-review-policy">Pri združevanju se dodajo manjkajoče navade in datumi. Ob konfliktih ostanejo lokalni zapisi in splošne nastavitve, manjkajoča zgodovina pa se dopolni iz kopije.</p>
+    <div class="import-review-actions">
+      <button type="button" class="cancel-import" id="importCancel">Prekliči</button>
+      <button type="button" id="importMerge">Združi podatke</button>
+      <button type="button" class="replace-import" id="importReplace">Zamenjaj vse</button>
+    </div>
+  </section>
+</div>
+
 <div class="detail-overlay" id="habitDetailOverlay" aria-hidden="true">
   <section class="detail-dialog" id="habitDetailDialog" role="dialog" aria-modal="true" aria-labelledby="detailTitle" tabindex="-1">
     <header class="detail-head">
@@ -609,6 +633,7 @@ const ICONS = ["💧","📚","🏃","🧘","✍️","💪","🥗","😴","🎸",
 const COLORS = ["#6c8cff","#3ddc84","#ffb020","#ff6b6b","#a06cff","#ff8fab","#4cc9f0","#f72585"];
 const MOODS={1:{emoji:"😞",label:"Težko"},2:{emoji:"😕",label:"Slabo"},3:{emoji:"😐",label:"V redu"},4:{emoji:"🙂",label:"Dobro"},5:{emoji:"😄",label:"Odlično"}};
 const MAX_METRIC=1e9;
+const MAX_BACKUP_BYTES=10*1024*1024;
 const HABIT_CATEGORIES=[
   {id:"health",label:"Zdravje"},{id:"wellbeing",label:"Dobro počutje"},
   {id:"learning",label:"Učenje"},{id:"work",label:"Delo"},
@@ -655,7 +680,7 @@ let detailMonth = new Date(new Date().getFullYear(),new Date().getMonth(),1);
 let detailSelectedDate = todayStr();
 let detailReturnFocus = null;
 let habitSearchQuery="",habitSortMode="default",habitCategoryFilter="";
-let reflectionSaveTimer=null,pendingReflection=null,toastTimer=null,storageWarningShown=false;
+let reflectionSaveTimer=null,pendingReflection=null,pendingImportData=null,importReturnFocus=null,toastTimer=null,storageWarningShown=false;
 
 function load(){ try{ return JSON.parse(localStorage.getItem(LS_KEY)); }catch(e){ return null; } }
 function normalizeState(data){
@@ -1575,24 +1600,106 @@ document.getElementById("shareBtn").addEventListener("click",()=>{
   const shareUrl="https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(pageUrl);
   window.open(shareUrl,"_blank","noopener,noreferrer,width=720,height=640");
 });
-document.getElementById("importFile").addEventListener("change",e=>{
-  const f = e.target.files[0]; if(!f) return;
-  const r = new FileReader();
-  r.onload=()=>{try{
-    const parsed=JSON.parse(r.result);
-    if(!parsed||typeof parsed!=="object"||!Array.isArray(parsed.habits)){showToast("Neveljavna datoteka HabitFlow.","error",7000);return;}
-    if(parsed.backupFormat&&parsed.backupFormat!=="habitflow"){showToast("Ta datoteka ni varnostna kopija HabitFlowa.","error",7000);return;}
-    if(Number(parsed.backupVersion)>1){showToast("Ta varnostna kopija je iz novejše različice aplikacije.","error",7000);return;}
-    const data=normalizeState(parsed);
+function showImportReview(data,removed){
+  pendingImportData=data;
+  const existingIds=new Set(state.habits.map(h=>h.id));
+  const newHabits=data.habits.filter(h=>!existingIds.has(h.id));
+  const matching=data.habits.filter(h=>existingIds.has(h.id));
+  document.getElementById("importReviewSummary").textContent=`Varnostna kopija vsebuje ${data.habits.length} veljavnih navad. ${newHabits.length} je novih, ${matching.length} se ujema z navadami v tej napravi.${removed?` Izpuščenih neveljavnih navad: ${removed}.`:""}`;
+  const details=[
+    `Nove navade: ${newHabits.map(h=>h.name).join(", ")||"nič"}`,
+    `Obstoječe navade z enakim ID-jem: ${matching.map(h=>h.name).join(", ")||"nič"}`,
+    `Dnevni razmisleki v kopiji: ${Object.keys(data.reflections||{}).length}`
+  ];
+  document.getElementById("importReviewDetails").textContent=details.join("\n");
+  importReturnFocus=document.getElementById("importBtn");
+  const overlay=document.getElementById("importReviewOverlay");
+  overlay.classList.add("open");overlay.setAttribute("aria-hidden","false");
+  document.getElementById("importCancel").focus();
+}
+function closeImportReview(){
+  const overlay=document.getElementById("importReviewOverlay");
+  overlay.classList.remove("open");overlay.setAttribute("aria-hidden","true");
+  pendingImportData=null;
+  document.getElementById("importFile").value="";
+  if(importReturnFocus&&importReturnFocus.isConnected)importReturnFocus.focus();
+  importReturnFocus=null;
+}
+function mergeBackupData(current,incoming){
+  const merged={
+    habits:current.habits.map(h=>({...h,weekdays:[...(h.weekdays||[])]})),
+    logs:Object.create(null),notes:Object.create(null),skips:Object.create(null),
+    reflections:Object.assign(Object.create(null),incoming.reflections||{},current.reflections||{}),
+    theme:current.theme,reminderEnabled:current.reminderEnabled,reminderTime:current.reminderTime
+  };
+  const copyMap=(source,id)=>Object.assign(Object.create(null),source?.[id]||{});
+  for(const habit of merged.habits){
+    merged.logs[habit.id]=copyMap(current.logs,habit.id);
+    merged.notes[habit.id]=copyMap(current.notes,habit.id);
+    merged.skips[habit.id]=copyMap(current.skips,habit.id);
+  }
+  for(const habit of incoming.habits){
+    const existing=merged.habits.find(item=>item.id===habit.id);
+    if(!existing){
+      merged.habits.push({...habit,weekdays:[...(habit.weekdays||[])]});
+      merged.logs[habit.id]=copyMap(incoming.logs,habit.id);
+      merged.notes[habit.id]=copyMap(incoming.notes,habit.id);
+      merged.skips[habit.id]=copyMap(incoming.skips,habit.id);
+      continue;
+    }
+    if(!existing.category)existing.category=habit.category||"";
+    if(!existing.reminderTime)existing.reminderTime=habit.reminderTime||"";
+    const incomingLogs=incoming.logs?.[habit.id]||{},incomingSkips=incoming.skips?.[habit.id]||{};
+    for(const date of new Set([...Object.keys(incomingLogs),...Object.keys(incomingSkips)])){
+      const localHasLog=Object.prototype.hasOwnProperty.call(merged.logs[habit.id],date);
+      const localWasSkipped=!!merged.skips[habit.id][date];
+      if(localHasLog||localWasSkipped)continue;
+      if(Object.prototype.hasOwnProperty.call(incomingLogs,date))merged.logs[habit.id][date]=incomingLogs[date];
+      if(incomingSkips[date])merged.skips[habit.id][date]=true;
+    }
+    const incomingNotes=incoming.notes?.[habit.id]||{};
+    for(const [date,note] of Object.entries(incomingNotes))if(!Object.prototype.hasOwnProperty.call(merged.notes[habit.id],date))merged.notes[habit.id][date]=note;
+  }
+  return normalizeState(merged);
+}
+function finishImport(mode){
+  if(!pendingImportData)return;
+  const incoming=pendingImportData,removed=Math.max(0,incoming.sourceCount-incoming.habits.length);
+  const newCount=incoming.habits.filter(h=>!state.habits.some(existing=>existing.id===h.id)).length;
+  delete incoming.sourceCount;
+  flushReflectionSave();
+  state=mode==="merge"?mergeBackupData(state,incoming):incoming;
+  save();applyTheme();renderAll();renderReminder();closeImportReview();
+  showToast(mode==="merge"?`${newCount} novih navad združenih; obstoječi vnosi so ohranjeni.`:removed?`Uvoz končan; ${removed} neveljavnih navad je bilo izpuščenih.`:"Varnostna kopija je bila uspešno uvožena.",mode==="replace"&&removed?"info":"success",6500);
+}
+document.getElementById("importCancel").addEventListener("click",closeImportReview);
+document.getElementById("importMerge").addEventListener("click",()=>finishImport("merge"));
+document.getElementById("importReplace").addEventListener("click",()=>finishImport("replace"));
+document.getElementById("importReviewOverlay").addEventListener("click",event=>{if(event.target.id==="importReviewOverlay")closeImportReview();});
+document.addEventListener("keydown",event=>{
+  const overlay=document.getElementById("importReviewOverlay");if(!overlay.classList.contains("open"))return;
+  if(event.key==="Escape"){closeImportReview();return;}
+  if(event.key!=="Tab")return;
+  const buttons=Array.from(overlay.querySelectorAll("button:not(:disabled)"));
+  const first=buttons[0],last=buttons[buttons.length-1];
+  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+});
+document.getElementById("importFile").addEventListener("change",event=>{
+  const file=event.target.files[0];if(!file)return;
+  if(file.size>MAX_BACKUP_BYTES){showToast("Varnostna kopija je prevelika. Največja dovoljena velikost je 10 MB.","error",7000);event.target.value="";return;}
+  const reader=new FileReader();
+  reader.onload=()=>{try{
+    const parsed=JSON.parse(reader.result);
+    if(!parsed||typeof parsed!=="object"||!Array.isArray(parsed.habits)){showToast("Neveljavna datoteka HabitFlow.","error",7000);event.target.value="";return;}
+    if(parsed.backupFormat&&parsed.backupFormat!=="habitflow"){showToast("Ta datoteka ni varnostna kopija HabitFlowa.","error",7000);event.target.value="";return;}
+    if(Number(parsed.backupVersion)>1){showToast("Ta varnostna kopija je iz novejše različice aplikacije.","error",7000);event.target.value="";return;}
+    const data=normalizeState(parsed);data.sourceCount=parsed.habits.length;
     const removed=Math.max(0,parsed.habits.length-data.habits.length);
-    const hasExistingData=!!(state.reminderEnabled||state.reminderTime!=="19:00"||state.habits.length||Object.keys(state.reflections||{}).length||Object.values(state.logs||{}).some(log=>Object.keys(log||{}).length)||Object.values(state.notes||{}).some(notes=>Object.keys(notes||{}).length)||Object.values(state.skips||{}).some(skips=>Object.keys(skips||{}).length));
-    if(hasExistingData&&!confirm("Uvoz bo zamenjal vse podatke HabitFlowa v tem brskalniku. Pred nadaljevanjem izvozi varnostno kopijo, če je še nimaš. Želiš nadaljevati?"))return;
-    flushReflectionSave();
-    state=data;save();applyTheme();renderAll();renderReminder();
-    showToast(removed?`Uvoz končan; ${removed} neveljavnih navad je bilo izpuščenih.`:"Varnostna kopija je bila uspešno uvožena.",removed?"info":"success",6500);
-  }catch(error){showToast("Datoteke ni bilo mogoče uvoziti. Preveri, da je JSON veljaven.","error",7000);}};
-  r.readAsText(f);
-  e.target.value="";
+    showImportReview(data,removed);
+  }catch(error){showToast("Datoteke ni bilo mogoče uvoziti. Preveri, da je JSON veljaven.","error",7000);event.target.value="";}};
+  reader.onerror=()=>{showToast("Datoteke ni bilo mogoče prebrati.","error",7000);event.target.value="";};
+  reader.readAsText(file);
 });
 document.getElementById("resetBtn").addEventListener("click",()=>{
   if(confirm("Res počistim VSE podatke? Tega ni mogoče razveljaviti.")){
