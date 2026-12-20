@@ -4,9 +4,23 @@
 
 HabitFlow remains a free, local-only PWA with no mandatory account or third-party
 runtime dependencies. Android, iOS/iPadOS and Windows use the same web application.
-The six **in-app** surfaces are Tasks, History (28 days), Consistency (30 days),
-Streak, Frequency (30 days), and Target. They share category/status filters and an
+The seven **in-app** surfaces are Tasks, History (28 days), Consistency (30 days),
+Streak, Frequency (30 days), Target, and Month (current calendar month).
+Month uses Monday-first alignment and distinguishes completed, partial, skipped,
+unscheduled and future days with symbols as well as color. Actions remain today-only. They share category/status filters and an
 optional focused layout. Preferences are saved and included in JSON backups.
+
+A separate starred shortlist allows up to three active habits, without limiting the
+number of habits in the app. The shortlist filter combines with category/status
+filters and works in all seven views. Unpinning never deletes a habit or its logs.
+Archived/deleted IDs are excluded; invalid or duplicate backup IDs are normalized.
+The empty state explains how to return to all habits. Selection and filtering do
+not record completion events.
+
+The supplied TickTick, Habitify and HabitKit references inform these in-app features,
+not claims of equivalent native integrations. Location reminders, cloud sync,
+iOS Live Activities/Watch surfaces and native home-screen widgets are not implemented.
+No competitor screenshots, branding or advertised awards are bundled into HabitFlow.
 
 Direct actions are available on every surface: confirm/undo check and avoidance
 habits, record quantity, restore a skipped habit, and start/pause a timer. A timer

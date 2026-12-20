@@ -174,3 +174,34 @@ test('Android without the file plugin fails explicitly rather than pretending to
   const w=boot(t,null,w=>{w.Capacitor={isNativePlatform:()=>true,getPlatform:()=>"android",isPluginAvailable:()=>false};});
   await assert.rejects(w.eval('exportDocument(new Blob(["{}"],{type:"application/json"}),"backup.json")'),/modul za izvoz/);
 });
+test('monthly heat map aligns leap February and distinguishes partial, skipped and future days',t=>{
+  const w=boot(t,{habits:[habit({createdAt:new Date(2024,1,2).getTime(),kind:'quantity',metricTarget:10})],logs:{walk:{'2024-02-02':4,'2024-02-03':10}}});
+  w.eval('state.skips.walk={"2024-02-04":true}');
+  const month=w.eval('getHabitMonth(state.habits[0],new Date(2024,1,10))');
+  assert.equal(month.days.length,29);assert.equal(month.offset,3);
+  assert.equal(month.days[0].status,'rest');assert.equal(month.days[1].status,'partial');assert.equal(month.days[2].status,'done');
+  assert.equal(month.days[3].status,'skipped');assert.equal(month.days[9].status,'missed');assert.equal(month.days[10].status,'future');
+});
+test('monthly view persists and keeps today actions alongside accessible calendar cells',t=>{
+  const w=boot(t,{habits:[habit()]});change(w,'surfaceView','month');
+  assert.ok(w.document.querySelector('.month-grid [aria-label]'));
+  assert.ok(w.document.querySelector('[data-surface-action="complete"]'));
+  const next=boot(t,stored(w));assert.equal(next.document.getElementById('surfaceView').value,'month');
+});
+test('shortlist limits only pinned habits, persists selection and never changes logs',t=>{
+  const w=boot(t,{habits:['a','b','c','d'].map(id=>habit({id}))});
+  for(const id of ['a','b','c'])assert.equal(w.toggleSurfacePin(id),true);
+  assert.equal(w.toggleSurfacePin('d'),false);
+  w.document.getElementById('surfacePinned').click();assert.equal(w.document.querySelectorAll('[data-surface-card]').length,3);
+  const next=boot(t,stored(w));assert.equal(next.document.querySelectorAll('[data-surface-card]').length,3);
+  assert.equal(next.eval('state.habits.length'),4);assert.equal(next.eval('isDone("a",todayStr())'),false);
+  next.document.querySelector('[data-surface-pin="a"]').click();assert.equal(next.document.querySelectorAll('[data-surface-card]').length,2);
+  assert.equal(next.document.activeElement.id,'surfacePinned');
+  next.document.getElementById('surfacePinned').click();assert.equal(next.document.querySelectorAll('[data-surface-card]').length,4);
+});
+test('shortlist normalization rejects missing, duplicate and archived ids',t=>{
+  const w=boot(t,{habits:[habit(),habit({id:'old',archived:true})],surfacePrefs:{pinnedIds:['walk','walk','missing','old'],pinnedOnly:true}});
+  assert.equal(w.eval('JSON.stringify(state.surfacePrefs.pinnedIds)'), '["walk"]');
+  w.toggleSurfacePin('walk');assert.ok(w.document.querySelector('.quick-empty').textContent.includes('Prikaži vse'));
+  assert.equal(w.toggleSurfacePin('missing'),false);
+});

@@ -138,9 +138,9 @@ try{
     const data=await getState();assert.equal(data.habits.filter(h=>h.archived).length,0);assert.ok(Object.keys(data.logs[data.habits[0].id]).length>=2);
     await page.locator('#layoutChoice').selectOption('rings');
   });
-  await check('Six today surfaces, category filters and direct quantity input',async()=>{
+  await check('Seven today surfaces, category filters and direct quantity input',async()=>{
     await page.locator('#surfaceCategory').selectOption('health');
-    for(const view of ['tasks','history','score','streak','frequency','target']){
+    for(const view of ['tasks','history','month','score','streak','frequency','target']){
       await page.locator('#surfaceView').selectOption(view);
       assert.equal(await page.locator('[data-surface-card]').count(),4);
       await audit(`surface-${view}-light`);
@@ -166,6 +166,22 @@ try{
     for(const width of [320,768,1440]){await page.setViewportSize({width,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
     await page.setViewportSize({width:390,height:844});await page.locator('#surfaceView').selectOption('history');await screenshot('today-focus-history');await audit('today-focus-light');
     await page.locator('#surfaceFocus').click();await page.locator('#surfaceView').selectOption('tasks');
+  });
+  await check('Three-habit shortlist persists, remains actionable and restores all habits',async()=>{
+    const total=await page.locator('[data-surface-card]').count();assert.ok(total>3);
+    for(let i=0;i<3;i++)await page.locator('[data-surface-pin]').nth(i).click();
+    await page.locator('[data-surface-pin]').nth(3).click();
+    assert.equal(await page.locator('[data-surface-pin][aria-pressed="true"]').count(),3);
+    await page.locator('#surfacePinned').click();assert.equal(await page.locator('[data-surface-card]').count(),3);
+    await page.reload();assert.equal(await page.locator('[data-surface-card]').count(),3);
+    await page.locator('#surfaceView').selectOption('month');
+    assert.ok(await page.locator('.month-day').count()>0);
+    for(const width of [320,390,768]){await page.setViewportSize({width,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
+    await page.setViewportSize({width:390,height:844});await audit('monthly-shortlist-light');await screenshot('monthly-shortlist');
+    await page.locator('[data-surface-pin]').first().click();assert.equal(await page.locator('[data-surface-card]').count(),2);
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'surfacePinned');
+    await page.locator('#surfacePinned').click();assert.equal(await page.locator('[data-surface-card]').count(),total);
+    await page.locator('#surfaceView').selectOption('tasks');
   });
   await check('Installation guide is accessible on each supported platform',async()=>{
     await page.locator('#installBtn').click();
