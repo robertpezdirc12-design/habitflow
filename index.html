@@ -321,7 +321,7 @@
   .modal h3{font-size:19px;margin-bottom:16px}
   .field{margin-bottom:14px}
   .field label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:6px}
-  .field input[type=text],.field select{
+  .field input[type=text],.field input[type=time],.field select{
     width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);
     color:var(--text);font-size:15px;outline:none;transition:.2s;
   }
@@ -446,7 +446,7 @@
     </div>
     <section class="panel" style="margin-top:18px">
       <h3>🔔 Dnevni opomnik</h3>
-      <div class="sub">Opomnik te v izbranem času spomni na še neopravljene navade. Stran mora biti odprta v brskalniku.</div>
+      <div class="sub">Skupni opomnik spomni na vse navade brez lastnega časa. Za opomnik ob določeni uri uredi posamezno navado. Obvestila delujejo, ko je stran odprta.</div>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         <label for="reminderTime" style="font-size:13px;color:var(--muted)">Čas:</label>
         <input id="reminderTime" type="time" value="19:00" style="padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:inherit">
@@ -527,6 +527,11 @@
         <option value="home">Dom</option>
         <option value="personal">Osebno</option>
       </select>
+    </div>
+    <div class="field">
+      <label for="fHabitReminder">Opomnik za to navado (neobvezno)</label>
+      <input type="time" id="fHabitReminder" aria-describedby="habitReminderHelp">
+      <div id="habitReminderHelp" style="font-size:11px;color:var(--muted);margin-top:5px">Pusti prazno za brez opomnika. Obvestilo se prikaže, ko je aplikacija odprta.</div>
     </div>
     <div class="field">
       <label>Ikona</label>
@@ -610,6 +615,7 @@ const HABIT_CATEGORIES=[
   {id:"home",label:"Dom"},{id:"personal",label:"Osebno"}
 ];
 function categoryLabel(id){return HABIT_CATEGORIES.find(category=>category.id===id)?.label||"";}
+function validClockTime(value){return typeof value==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(value);}
 const QUOTES = [
   "Ne šteje, koliko delaš — šteje, da delaš vsak dan.",
   "Motivacija te začne, navada te obdrži.",
@@ -654,7 +660,7 @@ let reflectionSaveTimer=null,pendingReflection=null,toastTimer=null,storageWarni
 function load(){ try{ return JSON.parse(localStorage.getItem(LS_KEY)); }catch(e){ return null; } }
 function normalizeState(data){
   if(!data||typeof data!=="object"||Array.isArray(data))data={};
-  const reminderTime=typeof data.reminderTime==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(data.reminderTime)?data.reminderTime:"19:00";
+  const reminderTime=validClockTime(data.reminderTime)?data.reminderTime:"19:00";
   const clean={habits:[],logs:Object.create(null),notes:Object.create(null),skips:Object.create(null),reflections:Object.create(null),theme:data.theme==="light"?"light":"dark",reminderEnabled:data.reminderEnabled===true,reminderTime};
   const sourceHabits=Array.isArray(data.habits)?data.habits:[];
   const seenIds=new Set();
@@ -673,6 +679,7 @@ function normalizeState(data){
     clean.habits.push({
       id,name,target,weekdays,
       category:HABIT_CATEGORIES.some(category=>category.id===raw.category)?raw.category:"",
+      reminderTime:validClockTime(raw.reminderTime)?raw.reminderTime:"",
       icon:ICONS.includes(raw.icon)?raw.icon:ICONS[0],
       color:COLORS.includes(raw.color)?raw.color:COLORS[0],
       metricTarget,
@@ -872,6 +879,7 @@ function renderQuickActions(habits){
       ? (value===undefined?`Cilj ${h.metricTarget} ${esc(h.metricUnit||"")}`:`Danes ${esc(String(value))} / ${h.metricTarget} ${esc(h.metricUnit||"")}`)
       : h.target==="custom"?`${weekCount(h.id)}/${targetNum(h)} ta teden · ${esc(scheduleLabel(h))}`
       : (h.target==="daily"?"Vsak dan":`${weekCount(h.id)}/${targetNum(h)} ta teden`) + (logged?" · danes označeno":" · danes še ni označeno");
+    const reminderMeta=h.reminderTime?` · 🔔 ${esc(h.reminderTime)}`:"";
     const weekDays=Array.from({length:7},(_,i)=>addDays(new Date(),i-6));
     const weekLabel=weekDays.map(day=>{
       const ds=dstr(day),dayScheduled=isScheduledOn(h,ds);
@@ -894,7 +902,7 @@ function renderQuickActions(habits){
         : `<button class="quick-action-btn ${logged?"is-done":""}" data-fast-toggle="${esc(String(h.id))}" aria-pressed="${logged}" aria-label="${logged?"Odstrani današnji vnos za":"Označi kot opravljeno:"} ${esc(String(h.name||"navado"))}">${logged?"✓ Opravljeno":"＋ Označi"}</button>`;
     return `<div class="quick-action" style="--quick-color:${esc(String(h.color||"var(--card2)"))}">
       <span class="quick-action-icon" aria-hidden="true">${esc(String(h.icon||"🌱"))}</span>
-      <div class="quick-action-info"><div class="quick-action-name">${esc(String(h.name||"Navada"))}</div><div class="quick-action-meta">${meta}</div><div class="quick-week" role="img" aria-label="Zadnjih 7 dni: ${esc(weekLabel)}">${weekDots}</div></div>${action}
+      <div class="quick-action-info"><div class="quick-action-name">${esc(String(h.name||"Navada"))}</div><div class="quick-action-meta">${meta}${reminderMeta}</div><div class="quick-week" role="img" aria-label="Zadnjih 7 dni: ${esc(weekLabel)}">${weekDots}</div></div>${action}
     </div>`;
   }).join("");
 }
@@ -938,7 +946,7 @@ function renderToday(){
       <div class="habit-icon" style="--hc:${esc(String(h.color||"var(--card2)"))}">${esc(String(h.icon||"🌱"))}</div>
       <div class="habit-info">
         <div class="habit-name">${esc(String(h.name||"Navada"))}</div>
-        <div class="habit-meta">${categoryLabel(h.category)?`<span class="habit-category">${esc(categoryLabel(h.category))}</span> · `:""}${!scheduled?"Danes prost dan · ":skipped?"Danes preskočeno · niz ostane · ":weeklyMet&&!done&&!skipped?"Tedenski cilj dosežen · ":""}${targetLbl}${metric?` · cilj ${h.metricTarget} ${esc(String(h.metricUnit||""))}`:""} · <span class="streak">🔥 ${streak} ${streakUnit}</span></div>
+        <div class="habit-meta">${categoryLabel(h.category)?`<span class="habit-category">${esc(categoryLabel(h.category))}</span> · `:""}${!scheduled?"Danes prost dan · ":skipped?"Danes preskočeno · niz ostane · ":weeklyMet&&!done&&!skipped?"Tedenski cilj dosežen · ":""}${targetLbl}${metric?` · cilj ${h.metricTarget} ${esc(String(h.metricUnit||""))}`:""}${h.reminderTime?` · 🔔 ${esc(h.reminderTime)}`:""} · <span class="streak">🔥 ${streak} ${streakUnit}</span></div>
         ${metric&&scheduled&&!skipped&&(!weeklyMet||done)?`<div class="metric-row"><span>Danes:</span><input type="number" min="0" max="1000000000" step="any" data-value-input="${esc(String(h.id))}" value="${metricValue===undefined?"":metricValue}" placeholder="${h.metricTarget}"><span>${esc(String(h.metricUnit||"enot"))} / cilj ${h.metricTarget}</span><button class="metric-save" data-value-save="${esc(String(h.id))}">Shrani</button></div>`:""}
         <div class="habit-extra">
           <div style="display:flex;gap:7px;flex-wrap:wrap">
@@ -1456,6 +1464,7 @@ function openModal(id){
   document.getElementById("modalTitle").textContent=h?"Uredi navado":"Nova navada";
   document.getElementById("fName").value=h?h.name:"";
   document.getElementById("fCategory").value=h?h.category||"":"";
+  document.getElementById("fHabitReminder").value=h?h.reminderTime||"":"";
   document.getElementById("fTarget").value=h?h.target:"daily";
   document.getElementById("fMetricTarget").value=h&&h.metricTarget?h.metricTarget:"";
   document.getElementById("fMetricUnit").value=h?(h.metricUnit||""):"";
@@ -1494,11 +1503,12 @@ document.addEventListener("keydown",event=>{
   if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
   else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
 });
-document.getElementById("saveBtn").addEventListener("click",()=>{
+document.getElementById("saveBtn").addEventListener("click",async()=>{
   const name = document.getElementById("fName").value.trim();
   if(!name){ document.getElementById("fName").focus(); return; }
   const target=document.getElementById("fTarget").value;
   const category=HABIT_CATEGORIES.some(item=>item.id===document.getElementById("fCategory").value)?document.getElementById("fCategory").value:"";
+  const reminderTime=document.getElementById("fHabitReminder").value;
   const weekdays=Array.from(document.querySelectorAll('input[name="fWeekday"]:checked')).map(input=>Number(input.value));
   const weekdayHelp=document.getElementById("weekdayHelp");
   weekdayHelp.textContent="Izberi dneve, ko se navada pričakuje. Prosti dnevi ne prekinejo niza.";
@@ -1507,17 +1517,23 @@ document.getElementById("saveBtn").addEventListener("click",()=>{
     document.querySelector('input[name="fWeekday"]').focus();
     return;
   }
+  if(reminderTime&&!validClockTime(reminderTime)){showToast("Izberi veljaven čas opomnika.","error");document.getElementById("fHabitReminder").focus();return;}
+  const previousReminder=editingId?state.habits.find(h=>h.id===editingId)?.reminderTime||"":"";
+  if(reminderTime&&reminderTime!==previousReminder&&!await requestNotificationPermission()){
+    showToast("Za opomnik za navado moraš dovoliti obvestila v brskalniku.","error",7000);
+    document.getElementById("fHabitReminder").focus();return;
+  }
   const rawMetric=document.getElementById("fMetricTarget").value.trim();
   const metricTarget=rawMetric?Number(rawMetric):0;
   if(rawMetric&&(!Number.isFinite(metricTarget)||metricTarget<=0||metricTarget>MAX_METRIC)){showToast("Količinski cilj mora biti večji od 0 in največ 1.000.000.000.","error");document.getElementById("fMetricTarget").focus();return;}
   const metricUnit=document.getElementById("fMetricUnit").value.trim();
   if(editingId){
     const h = state.habits.find(x=>x.id===editingId);
-    Object.assign(h,{name,category,icon:selIcon,color:selColor,target,weekdays,metricTarget,metricUnit});
+    Object.assign(h,{name,category,reminderTime,icon:selIcon,color:selColor,target,weekdays,metricTarget,metricUnit});
   } else {
-    state.habits.push({id:uid(),name,category,icon:selIcon,color:selColor,target,weekdays,metricTarget,metricUnit,createdAt:Date.now()});
+    state.habits.push({id:uid(),name,category,reminderTime,icon:selIcon,color:selColor,target,weekdays,metricTarget,metricUnit,createdAt:Date.now()});
   }
-  save(); renderAll(); closeModal();
+  save();renderAll();closeModal();renderReminder();if(reminderTime)checkReminder();
 });
 document.getElementById("deleteBtn").addEventListener("click",()=>{
   if(!confirm("Res izbrišem to navado in vso zgodovino?")) return;
@@ -1525,7 +1541,7 @@ document.getElementById("deleteBtn").addEventListener("click",()=>{
   delete state.logs[editingId];
   delete state.notes[editingId];
   delete state.skips[editingId];
-  save(); renderAll(); closeModal();
+  save();renderAll();closeModal();renderReminder();
 });
 document.getElementById("fName").addEventListener("keydown",e=>{ if(e.key==="Enter") document.getElementById("saveBtn").click(); });
 
@@ -1572,7 +1588,7 @@ document.getElementById("importFile").addEventListener("change",e=>{
     const hasExistingData=!!(state.reminderEnabled||state.reminderTime!=="19:00"||state.habits.length||Object.keys(state.reflections||{}).length||Object.values(state.logs||{}).some(log=>Object.keys(log||{}).length)||Object.values(state.notes||{}).some(notes=>Object.keys(notes||{}).length)||Object.values(state.skips||{}).some(skips=>Object.keys(skips||{}).length));
     if(hasExistingData&&!confirm("Uvoz bo zamenjal vse podatke HabitFlowa v tem brskalniku. Pred nadaljevanjem izvozi varnostno kopijo, če je še nimaš. Želiš nadaljevati?"))return;
     flushReflectionSave();
-    state=data;save();applyTheme();renderAll();
+    state=data;save();applyTheme();renderAll();renderReminder();
     showToast(removed?`Uvoz končan; ${removed} neveljavnih navad je bilo izpuščenih.`:"Varnostna kopija je bila uspešno uvožena.",removed?"info":"success",6500);
   }catch(error){showToast("Datoteke ni bilo mogoče uvoziti. Preveri, da je JSON veljaven.","error",7000);}};
   r.readAsText(f);
@@ -1581,7 +1597,7 @@ document.getElementById("importFile").addEventListener("change",e=>{
 document.getElementById("resetBtn").addEventListener("click",()=>{
   if(confirm("Res počistim VSE podatke? Tega ni mogoče razveljaviti.")){
     flushReflectionSave();
-    state={habits:[],logs:{},notes:{},skips:{},reflections:{},theme:state.theme};save();renderAll();
+    state={habits:[],logs:{},notes:{},skips:{},reflections:{},theme:state.theme};save();renderAll();renderReminder();
   }
 });
 
@@ -1594,41 +1610,62 @@ function renderReminder(){
   document.getElementById("reminderBtn").classList.toggle("ghost",enabled);
   const status=document.getElementById("reminderStatus");
   const notificationsAllowed="Notification" in window&&Notification.permission==="granted";
-  status.textContent=enabled
-    ? notificationsAllowed?`Opomnik je vklopljen za ${timeInput.value}. Deluje, ko je ta stran odprta.`:`Opomnik je nastavljen za ${timeInput.value}, vendar obvestila niso dovoljena v tem brskalniku.`
-    : "Opomnik je izklopljen.";
+  const personalCount=state.habits.filter(h=>h.reminderTime).length;
+  const globalStatus=enabled
+    ? notificationsAllowed?`Dnevni opomnik je vklopljen za ${timeInput.value}. Deluje, ko je ta stran odprta.`:`Dnevni opomnik je nastavljen za ${timeInput.value}, vendar obvestila niso dovoljena v tem brskalniku.`
+    : "Skupni dnevni opomnik je izklopljen.";
+  const personalStatus=personalCount
+    ? notificationsAllowed?`${personalCount} opomnikov za posamezne navade je aktivnih.`:`${personalCount} opomnikov za navade čaka dovoljenje za obvestila.`
+    : "";
+  status.textContent=[globalStatus,personalStatus].filter(Boolean).join(" ");
+}
+async function requestNotificationPermission(){
+  if(!("Notification" in window))return false;
+  try{
+    let permission=Notification.permission;
+    if(permission==="default")permission=await Notification.requestPermission();
+    return permission==="granted";
+  }catch(error){
+    console.warn("HabitFlow ni mogel preveriti dovoljenja za obvestila:",error);
+    return false;
+  }
 }
 document.getElementById("reminderTime").addEventListener("change",e=>{
   state.reminderTime=e.target.value||"19:00"; save(); renderReminder();
 });
 document.getElementById("reminderBtn").addEventListener("click",async()=>{
   if(state.reminderEnabled){ state.reminderEnabled=false; save(); renderReminder(); return; }
-  if(!("Notification" in window)){
-    alert("Ta brskalnik ne podpira obvestil."); return;
-  }
-  let permission=Notification.permission;
-  if(permission==="default") permission=await Notification.requestPermission();
-  if(permission!=="granted"){
-    alert("Obvestila niso dovoljena. Dovoli jih v nastavitvah brskalnika in poskusi znova."); return;
+  if(!(await requestNotificationPermission())){
+    alert("Obvestila niso na voljo ali niso dovoljena. Preveri nastavitve brskalnika in poskusi znova.");return;
   }
   state.reminderEnabled=true;
   state.reminderTime=document.getElementById("reminderTime").value||"19:00";
   save(); renderReminder(); checkReminder();
 });
 function checkReminder(){
-  if(!state.reminderEnabled||!("Notification" in window)||Notification.permission!=="granted")return;
-  const now=new Date(), nowMinutes=now.getHours()*60+now.getMinutes();
-  const [hh,mm]=(state.reminderTime||"19:00").split(":").map(Number);
-  if(nowMinutes<hh*60+mm || localStorage.getItem("habitflow_notified_"+todayStr())=== "1") return;
-  const pending=state.habits.filter(h=>isDueToday(h)&&!isSkipped(h.id,todayStr())&&!habitDoneToday(h));
-  if(!pending.length) return;
-  localStorage.setItem("habitflow_notified_"+todayStr(),"1");
-  const names=pending.slice(0,3).map(h=>h.name).join(", ");
-  const extra=pending.length>3?` in še ${pending.length-3}`:"";
-  new Notification("Čas za tvoje navade 🌱",{
-    body:`Še čakajo: ${names}${extra}. Odpri HabitFlow in nadaljuj svoj niz!`,
-    tag:"habitflow-daily-reminder"
-  });
+  if(!("Notification" in window)||Notification.permission!=="granted")return;
+  const now=new Date(),nowMinutes=now.getHours()*60+now.getMinutes(),today=todayStr();
+  if(state.reminderEnabled){
+    const [hh,mm]=(state.reminderTime||"19:00").split(":").map(Number);
+    if(nowMinutes>=hh*60+mm&&localStorage.getItem("habitflow_notified_"+today)!=="1"){
+      const pending=state.habits.filter(h=>!h.reminderTime&&isDueToday(h)&&!isSkipped(h.id,today)&&!habitDoneToday(h));
+      if(pending.length){
+        localStorage.setItem("habitflow_notified_"+today,"1");
+        const names=pending.slice(0,3).map(h=>h.name).join(", ");
+        const extra=pending.length>3?` in še ${pending.length-3}`:"";
+        new Notification("Čas za tvoje navade 🌱",{body:`Še čakajo: ${names}${extra}. Odpri HabitFlow in nadaljuj svoj niz!`,tag:"habitflow-daily-reminder"});
+      }
+    }
+  }
+  for(const habit of state.habits){
+    if(!habit.reminderTime)continue;
+    const [hour,minute]=habit.reminderTime.split(":").map(Number);
+    const key=`habitflow_habit_notified_${habit.id}_${today}`;
+    if(nowMinutes<hour*60+minute||localStorage.getItem(key)==="1")continue;
+    if(!isDueToday(habit)||isSkipped(habit.id,today)||habitDoneToday(habit))continue;
+    localStorage.setItem(key,"1");
+    new Notification(`Čas za navado: ${habit.name} 🌱`,{body:`Opomnik za ${habit.name}, nastavljen ob ${habit.reminderTime}.`,tag:`habitflow-habit-${habit.id}`});
+  }
 }
 
 /* ================= CONFETTI ================= */
