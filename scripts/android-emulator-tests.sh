@@ -32,7 +32,7 @@ run_restart_phase() {
       -e class app.habitflow.mobile.ProcessRestartTest \
       -e habitflowPhase "$phase" \
       app.habitflow.mobile.test/androidx.test.runner.AndroidJUnitRunner > "$phase_log" 2>&1; then
-    tail -n 8 "$phase_log" | sed 's/^/::error::/'
+    head -n 8 "$phase_log" | sed 's/^/::error::/'
     exit 1
   fi
   cat "$phase_log" >> "$log"
@@ -42,6 +42,10 @@ run_restart_phase() {
     exit 1
   fi
 }
+# Gradle/UTP may uninstall instrumentation packages after the connected suite.
+# Reinstall the same just-built APKs before invoking the runner directly.
+adb install -r -t app/build/outputs/apk/debug/app-debug.apk >> "$log"
+adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk >> "$log"
 run_restart_phase seed
 adb shell am start -W -n app.habitflow.mobile/.MainActivity >> "$log"
 before_pid="$(adb shell pidof app.habitflow.mobile | tr -d '\r')"
