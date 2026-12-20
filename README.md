@@ -155,9 +155,10 @@ web app. `npm run android:sync` builds/copies the app; `npm run android:doctor`
 checks local prerequisites; `npm run android:open` opens Android Studio.
 A native document-picker export adapter is included for JSON/CSV/PNG.
 
-**A debug APK has been compiled in GitHub Actions, not released or device-tested.**
-The verified run passed app JVM tests, lint and debug/instrumentation APK compilation.
-Emulator/device execution is still required. No native
+**A debug APK has been compiled and smoke-tested on an API 35 emulator.**
+The verified run passed JVM tests, lint, APK compilation and native WebView/activity
+recreation tests. It is not a released or physical-device-validated app. System
+document-picker and broader lifecycle checks are still required. No native
 widget or health integration is implemented. See
 [`docs/android-development.md`](docs/android-development.md) for build, migration,
 privacy and release gates. The web PWA still has no third-party runtime dependency;

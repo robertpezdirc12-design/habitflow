@@ -20,8 +20,8 @@ Implemented source:
 - shared web export helper selects the native plugin only inside Android;
 - native host skips service-worker registration (assets are already bundled), and
   shows appropriate installation/offline help;
-- JVM export-rule tests passed in GitHub Actions; the device host-configuration
-  test compiled but has NOT been executed on a device/emulator.
+- JVM export-rule tests passed in GitHub Actions. Host configuration and WebView
+  lifecycle instrumentation tests also passed on the API 35 emulator.
 
 No AppWidget/Glance widget, native shared habit database, background service,
 notification actions, Health Connect or native timer alarm exists yet. The existing
@@ -52,7 +52,7 @@ cd android
 On Windows use `gradlew.bat`. The Gradle wrapper needs access to its distribution,
 Google Maven and Maven Central. Java and the Android SDK are currently missing
 from this local workspace. Native compilation and JVM tests passed on the GitHub
-runner; device/emulator tests have not been run.
+runner. API 35 emulator smoke tests passed; physical-device checks remain.
 The doctor deliberately fails when prerequisites are missing; it is not a
 compilation test.
 
@@ -77,8 +77,8 @@ automatically. This behavior requires device testing and is not asserted by mock
 
 ## Release gates / remaining work
 
-1. Keep the CI JVM/lint/APK build green; execute instrumentation tests on an emulator
-   or device (not yet done).
+1. Keep CI JVM/lint/APK and API 35 emulator smoke tests green; expand coverage to
+   API 24 and a physical device before native release.
 2. On API 24 and a current device, verify startup, safe areas, Back button,
    rotation, storage persistence, background/resume and timers across midnight.
 3. Verify JSON/CSV/PNG export, cancellation, provider errors, large files and
@@ -109,7 +109,8 @@ change between runs, so upgrades may fail; **export your data before uninstallin
 A downloaded APK is not published automatically and does not update the PWA.
 Reports are separate artifacts. Failed jobs must be investigated before using an APK.
 
-This workflow compiles instrumentation tests but does NOT run them on an emulator.
+The dependent `android-emulator` job runs instrumentation on an API 35 x86_64
+Google APIs emulator using KVM. It has a 25-minute timeout and uploads reports.
 A green run confirms only its named checks, not native document-picker operation,
 background behavior or physical-device compatibility. GitHub Actions must be enabled
 and have available runner quota; workflow source alone is not evidence of a build.
@@ -126,3 +127,19 @@ The `habitflow-debug-9da9a56fe0b1280bd6c9ca6043c9c7999ecee2e9` artifact
 contains the test APK (artifact ID `17376112721`, seven-day retention). The reports
 are separate artifacts in that run. Later commits need their own successful run;
 this evidence does not certify later source changes or real-device behavior.
+
+### Verified emulator evidence
+
+[Run 50653599058](https://github.com/robertpezdirc12-design/habitflow/actions/runs/50653599058)
+passed for commit `88354df6e9bf2d2ab66ea1881f866e4590ba9f29`, including web checks,
+JVM/lint/APK build and `:app:connectedDebugAndroidTest` on the API 35 emulator.
+The run contains the matching debug APK and `android-emulator-reports-<commit>`.
+
+The instrumentation suite checks package identity, disabled backup, bundled HTML,
+and the actual Capacitor WebView. It invokes web UI event handlers to create and
+complete a habit, pauses a focus session, recreates the Android activity and checks
+that saved data and the file-plugin registration remain available. It preserves
+and restores the original JSON around the test, but **run on disposable test data**.
+It is not a physical touch, force-stop/process-death, system document-picker,
+permission-dialog, backup-import or full accessibility test. Test-only synthetic
+habits are not added to the production site.

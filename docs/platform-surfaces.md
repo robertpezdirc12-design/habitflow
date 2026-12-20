@@ -81,8 +81,9 @@ timer. This is an in-process action contract, **not** a secure cross-app transpo
 ## Not implemented / next native work
 
 An initial Android development host and user-selected document export adapter now
-exist; see [Android development](android-development.md). They have not been
-device-tested here. A GitHub CI debug build and JVM/lint checks have passed;
+exist; see [Android development](android-development.md). GitHub CI debug builds,
+JVM/lint and API 35 emulator host/WebView lifecycle checks have passed;
+physical-device and document-picker validation are still pending.
 see `android-development.md` for the exact verified commit and artifacts. Native widgets and their shared storage remain
 future work.
 

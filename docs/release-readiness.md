@@ -34,8 +34,10 @@ Run `npm run android:sync` to refresh bundled assets. This is NOT an APK build.
 
 - JVM tests, lint and debug/instrumentation APK compilation passed in GitHub
   Actions run 50651406215 for commit `9da9a56` (Java 21 / Android SDK 36).
-- Run instrumentation tests on an emulator/device, then exercise native document
-  picker exports/imports, Back, safe areas and lifecycle. The APK is not device-validated.
+- API 35 emulator host/WebView/activity-recreation tests passed in run
+  50653599058 for commit `88354df`. Physical-device testing is still outstanding.
+- Exercise native document picker exports/imports, Back, safe areas, process death
+  and API 24 compatibility; the smoke suite does not cover these.
 - Native system widgets require a shared persistent data layer and explicit,
   tested update/action handling; current web localStorage is not that bridge.
 - iOS native host/widgets, Live Activities, Watch/health integrations, geofencing,
