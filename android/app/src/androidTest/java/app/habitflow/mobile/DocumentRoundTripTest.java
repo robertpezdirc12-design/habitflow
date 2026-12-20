@@ -96,7 +96,9 @@ public class DocumentRoundTripTest {
                     assertArrayEquals("Saved bytes differ for " + names[i], content[i], shell("cat /sdcard/Download/" + names[i]));
                 }
                 // Empty only this disposable test state, then use the real HTML file input.
-                evaluate(scenario, "state=normalizeState({});save(false);renderAll();document.getElementById('importBtn').click();true");
+                evaluate(scenario, "state=normalizeState({});save(false);renderAll();document.getElementById('onboardingImport').scrollIntoView({block:'center'});true");
+                // A real tap supplies the user activation required for the file input.
+                clickFresh(device, By.text("Uvozi svojo varnostno kopijo"));
                 downloads(device);
                 clickFresh(device, By.text(names[0]));
                 assertTrue("Did not return from file selection", device.wait(Until.hasObject(By.pkg("app.habitflow.mobile")), 10000));
