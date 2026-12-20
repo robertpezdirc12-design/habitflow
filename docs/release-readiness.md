@@ -40,8 +40,10 @@ Run `npm run android:sync` to refresh bundled assets. This is NOT an APK build.
   50655592705 (`b5dfc08`).
 - Local Downloads JSON/CSV/PNG byte verification and JSON replacement-import
   roundtrip passed on API 35 for `ba45c5f` in runs 50657591092 and 50657595945.
+- Force-stop/cold-restart habit persistence and running Pomodoro deadline passed
+  on API 35 for `ed234bf` in run 50661622776 (separate seed and verify invocations).
 - Exercise external storage providers, native merge-import, storage-full errors,
-  Back navigation outside the picker, safe areas, process death and API 24
+  Back navigation outside the picker, safe areas, process death during file operations and API 24
   compatibility; the smoke suite does not cover these.
 - Native system widgets require a shared persistent data layer and explicit,
   tested update/action handling; current web localStorage is not that bridge.
@@ -51,3 +53,5 @@ Run `npm run android:sync` to refresh bundled assets. This is NOT an APK build.
 
 The web work is useful independently of those native milestones; neither branch
 commits nor Capacitor sync change production by themselves.
+
+Manual phone steps: [Slovenian checklist](android-phone-checklist.sl.md).

@@ -50,8 +50,8 @@ public class DocumentRoundTripTest {
     }
 
     private void downloads(UiDevice device) throws Exception {
-        assertTrue("DocumentsUI did not open", device.wait(Until.hasObject(
-            By.pkg(Pattern.compile("com\\.(android|google\\.android)\\.documentsui"))), 15000));
+        if (!device.wait(Until.hasObject(
+            By.pkg(Pattern.compile("com\\.(android|google\\.android)\\.documentsui"))), 15000)) fail("DocumentsUI did not open; " + screenSummary(device));
         device.waitForIdle();
         BySelector menu = device.hasObject(By.desc("Show roots"))
             ? By.desc("Show roots") : By.desc("Open navigation drawer");

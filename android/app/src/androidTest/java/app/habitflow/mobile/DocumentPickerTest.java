@@ -27,8 +27,8 @@ public class DocumentPickerTest {
                     "exportDocument(new Blob(['{}'],{type:'application/json'}),'habitflow-emulator-cancel.json')" +
                     ".then(saved=>window.__pickerResult=saved?'saved':'cancelled')" +
                     ".catch(error=>window.__pickerResult='error: '+error.message);true");
-                assertTrue("System document picker did not open",
-                    device.wait(Until.hasObject(By.pkg(Pattern.compile("com\\.(android|google\\.android)\\.documentsui"))), 15000));
+                boolean opened = device.wait(Until.hasObject(By.pkg(Pattern.compile("com\\.(android|google\\.android)\\.documentsui"))), 15000);
+                if (!opened) fail("System picker did not open; export result: " + evaluate(scenario, "window.__pickerResult") + "; " + screenSummary(device));
                 device.pressBack();
                 assertTrue("Did not return to HabitFlow after cancelling",
                     device.wait(Until.hasObject(By.pkg("app.habitflow.mobile")), 10000));

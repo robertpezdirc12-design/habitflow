@@ -193,3 +193,27 @@ This closes local Downloads write/JSON replacement-import coverage on API 35,
 not external/cloud providers, native merge-import, storage-full errors, picker
 process death, API 24 or physical-device compatibility. Previous evidence sections
 above describe the narrower coverage of their historical commits.
+
+### Verified force-stop and cold restart
+
+[Run 50661622776](https://github.com/robertpezdirc12-design/habitflow/actions/runs/50661622776)
+passed for `ed234bf0f4d515a9e351a020e12333daa7e282a1`, including web, JVM/lint/build,
+the existing API 35 device suite and the separate force-stop scenario.
+
+`ProcessRestartTest` is deliberately skipped in the ordinary connected suite: a
+test cannot kill its own instrumentation process and then continue. The CI script
+reinstalls the just-built app/test APKs after Gradle cleanup, runs a `seed` phase,
+starts the app, verifies that it has a PID, calls `am force-stop`, verifies there is
+no remaining process, and invokes the `verify` phase in a fresh process. Both phases
+must report `OK (1 test)`; shell exit status alone is not accepted as success.
+
+The scenario verifies a completed synthetic habit plus an unchanged running
+Pomodoro deadline and reduced remaining time after restart. Original JSON is saved
+in test-only preferences and restored alongside live state on successful verification.
+If a phase fails, discard/reset the disposable emulator before retrying. The script
+and tests are not intended for a personal phone containing real data.
+
+This is not background execution or alarm coverage, nor force-stop during a document
+picker/write/import. Those cases, storage errors, minimum-API and physical devices
+remain separate gates. A [Slovenian phone checklist](android-phone-checklist.sl.md)
+provides the next manual steps.
