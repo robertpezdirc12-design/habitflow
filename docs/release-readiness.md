@@ -32,9 +32,10 @@ Run `npm run android:sync` to refresh bundled assets. This is NOT an APK build.
 
 ## Native release blockers
 
-- Compile with Java 21 / Android SDK 36; run JVM and instrumentation tests, then
-  exercise native document picker exports/imports, Back, safe areas and lifecycle.
-- No APK has been built or device-validated in this workspace.
+- JVM tests, lint and debug/instrumentation APK compilation passed in GitHub
+  Actions run 50651406215 for commit `9da9a56` (Java 21 / Android SDK 36).
+- Run instrumentation tests on an emulator/device, then exercise native document
+  picker exports/imports, Back, safe areas and lifecycle. The APK is not device-validated.
 - Native system widgets require a shared persistent data layer and explicit,
   tested update/action handling; current web localStorage is not that bridge.
 - iOS native host/widgets, Live Activities, Watch/health integrations, geofencing,

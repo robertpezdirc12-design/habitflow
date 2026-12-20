@@ -82,7 +82,8 @@ timer. This is an in-process action contract, **not** a secure cross-app transpo
 
 An initial Android development host and user-selected document export adapter now
 exist; see [Android development](android-development.md). They have not been
-compiled or device-tested here. Native widgets and their shared storage remain
+device-tested here. A GitHub CI debug build and JVM/lint checks have passed;
+see `android-development.md` for the exact verified commit and artifacts. Native widgets and their shared storage remain
 future work.
 
 Do not label in-app cards as operating-system widgets. The following require real

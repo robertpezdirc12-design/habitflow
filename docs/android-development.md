@@ -20,8 +20,8 @@ Implemented source:
 - shared web export helper selects the native plugin only inside Android;
 - native host skips service-worker registration (assets are already bundled), and
   shows appropriate installation/offline help;
-- JVM export-rule tests and a device host-configuration test, prepared but NOT run
-  in this environment.
+- JVM export-rule tests passed in GitHub Actions; the device host-configuration
+  test compiled but has NOT been executed on a device/emulator.
 
 No AppWidget/Glance widget, native shared habit database, background service,
 notification actions, Health Connect or native timer alarm exists yet. The existing
@@ -44,14 +44,15 @@ Or, on a machine with the prerequisites:
 
 ```sh
 cd android
-./gradlew testDebugUnitTest assembleDebug
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
 # Start a compatible emulator or connect a device, then:
-./gradlew connectedDebugAndroidTest
+./gradlew :app:connectedDebugAndroidTest
 ```
 
 On Windows use `gradlew.bat`. The Gradle wrapper needs access to its distribution,
 Google Maven and Maven Central. Java and the Android SDK are currently missing
-from this workspace; native compilation and device tests have not been run.
+from this local workspace. Native compilation and JVM tests passed on the GitHub
+runner; device/emulator tests have not been run.
 The doctor deliberately fails when prerequisites are missing; it is not a
 compilation test.
 
@@ -76,7 +77,8 @@ automatically. This behavior requires device testing and is not asserted by mock
 
 ## Release gates / remaining work
 
-1. Run the Gradle JVM tests, assemble an APK and execute instrumentation tests.
+1. Keep the CI JVM/lint/APK build green; execute instrumentation tests on an emulator
+   or device (not yet done).
 2. On API 24 and a current device, verify startup, safe areas, Back button,
    rotation, storage persistence, background/resume and timers across midnight.
 3. Verify JSON/CSV/PNG export, cancellation, provider errors, large files and
@@ -111,3 +113,16 @@ This workflow compiles instrumentation tests but does NOT run them on an emulato
 A green run confirms only its named checks, not native document-picker operation,
 background behavior or physical-device compatibility. GitHub Actions must be enabled
 and have available runner quota; workflow source alone is not evidence of a build.
+
+### Verified build evidence
+
+[Run 50651406215](https://github.com/robertpezdirc12-design/habitflow/actions/runs/50651406215)
+passed for commit `9da9a56fe0b1280bd6c9ca6043c9c7999ecee2e9`:
+- web unit and Chromium browser checks;
+- `:app:testDebugUnitTest` and `:app:lintDebug`;
+- `:app:assembleDebug` and `:app:assembleDebugAndroidTest`.
+
+The `habitflow-debug-9da9a56fe0b1280bd6c9ca6043c9c7999ecee2e9` artifact
+contains the test APK (artifact ID `17376112721`, seven-day retention). The reports
+are separate artifacts in that run. Later commits need their own successful run;
+this evidence does not certify later source changes or real-device behavior.
