@@ -4,12 +4,13 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {JSDOM,VirtualConsole}=require('jsdom');
 const html=readFileSync(join(__dirname,'..','index.html'),'utf8');
-function boot(t,backup){
+function boot(t,backup,configure){
   const errors=[];const console=new VirtualConsole();console.on('jsdomError',e=>errors.push(e));
   const dom=new JSDOM(html,{url:'https://habitflow.test',runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:console,beforeParse(w){
     w.HTMLCanvasElement.prototype.getContext=()=>new Proxy({},{get:()=>()=>{}});
     w.matchMedia=()=>({matches:false,addEventListener(){}});w.confirm=()=>true;
     if(backup)w.localStorage.setItem('habitflow_v1',JSON.stringify(backup));
+    configure?.(w);
   }});
   t.after(()=>{dom.window.close();assert.equal(errors.length,0,errors.map(e=>e.message).join('\n'));});
   return dom.window;
@@ -153,4 +154,23 @@ test('focused view can open and cancel the existing habit editor',t=>{
   const w=boot(t,{habits:[habit()],surfacePrefs:{focus:true}});const d=w.document;
   d.getElementById('surfaceAdd').focus();d.getElementById('surfaceAdd').click();assert.ok(d.getElementById('overlay').classList.contains('open'));
   d.getElementById('cancelBtn').click();assert.equal(d.activeElement.id,'surfaceAdd');assert.ok(d.body.classList.contains('focus-mode'));
+});
+
+test('Android export bridge sends file content to the document picker adapter',async t=>{
+  let payload;
+  const w=boot(t,null,w=>{w.Capacitor={isNativePlatform:()=>true,getPlatform:()=>"android",isPluginAvailable:name=>name==="HabitFiles",registerPlugin:()=>({saveDocument:async input=>{payload=input;return {cancelled:false};}})};});
+  const success=await w.eval('exportDocument(new Blob(["test vsebina"],{type:"text/csv;charset=utf-8"}),"test.csv")');
+  assert.equal(success,true);assert.equal(payload.filename,'test.csv');assert.equal(payload.mime,'text/csv');assert.equal(Buffer.from(payload.base64,'base64').toString(),'test vsebina');
+  assert.match(w.document.getElementById('toastMessage').textContent,/shranjena/);
+  w.document.getElementById('installBtn').click();assert.match(w.document.getElementById('installStatus').textContent,/Androidovi aplikaciji/);
+  assert.ok(w.document.getElementById('installSteps').classList.contains('hidden'));
+});
+test('Android cancelled export is not reported as saved',async t=>{
+  const w=boot(t,null,w=>{w.Capacitor={isNativePlatform:()=>true,getPlatform:()=>"android",isPluginAvailable:()=>true,registerPlugin:()=>({saveDocument:async()=>({cancelled:true})})};});
+  assert.equal(await w.eval('exportDocument(new Blob(["{}"],{type:"application/json"}),"backup.json")'),false);
+  assert.match(w.document.getElementById('toastMessage').textContent,/preklican/);
+});
+test('Android without the file plugin fails explicitly rather than pretending to download',async t=>{
+  const w=boot(t,null,w=>{w.Capacitor={isNativePlatform:()=>true,getPlatform:()=>"android",isPluginAvailable:()=>false};});
+  await assert.rejects(w.eval('exportDocument(new Blob(["{}"],{type:"application/json"}),"backup.json")'),/modul za izvoz/);
 });

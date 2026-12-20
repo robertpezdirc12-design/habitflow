@@ -147,3 +147,17 @@ shared snapshot/action boundary and next native requirements are documented in
 Browser tests now use Node's system CA store in addition to its bundled roots, so
 managed-network certificates work without disabling TLS verification. Use Node
 22.22+ for the complete test suite.
+
+## Android development project
+
+An initial Capacitor Android host now lives in `android/` and reuses the canonical
+web app. `npm run android:sync` builds/copies the app; `npm run android:doctor`
+checks local prerequisites; `npm run android:open` opens Android Studio.
+A native document-picker export adapter is included for JSON/CSV/PNG.
+
+**This is uncompiled development source, not a released or device-tested APK.**
+Java 21, Android SDK 36 and emulator/device testing are still required. No native
+widget or health integration is implemented. See
+[`docs/android-development.md`](docs/android-development.md) for build, migration,
+privacy and release gates. The web PWA still has no third-party runtime dependency;
+Capacitor dependencies apply only to native packaging.

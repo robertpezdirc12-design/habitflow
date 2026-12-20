@@ -65,6 +65,11 @@ timer. This is an in-process action contract, **not** a secure cross-app transpo
 
 ## Not implemented / next native work
 
+An initial Android development host and user-selected document export adapter now
+exist; see [Android development](android-development.md). They have not been
+compiled or device-tested here. Native widgets and their shared storage remain
+future work.
+
 Do not label in-app cards as operating-system widgets. The following require real
 native projects and testing; installation of the PWA alone does not provide them:
 

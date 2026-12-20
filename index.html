@@ -1802,31 +1802,36 @@ function buildActivityCsv(sourceState=state){
   }
   return "\uFEFF"+rows.map(row=>row.map(quote).join(";")).join("\r\n")+"\r\n";
 }
-document.getElementById("csvExportBtn").addEventListener("click",()=>{
-  try{
-    const blob=new Blob([buildActivityCsv()],{type:"text/csv;charset=utf-8"});
-    const url=URL.createObjectURL(blob),link=document.createElement("a");
-    link.href=url;link.download=`habitflow-dejavnosti-${todayStr()}.csv`;link.click();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
-    showToast("Izvoz dejavnosti CSV je pripravljen za prenos.","success");
-  }catch(error){
-    console.error("HabitFlow CSV izvoza ni mogel ustvariti:",error);
-    showToast("Izvoz CSV ni uspel. Poskusi znova.","error",8000);
+function isNativeAndroid(){
+  return !!(window.Capacitor?.isNativePlatform?.()&&window.Capacitor?.getPlatform?.()==="android");
+}
+let nativeFilesPlugin;
+async function exportDocument(blob,filename){
+  if(isNativeAndroid()){
+    if(blob.size>10*1024*1024)throw new Error("Izvoz v Androidu je omejen na 10 MB.");
+    if(!window.Capacitor.isPluginAvailable?.("HabitFiles"))throw new Error("Androidov modul za izvoz ni na voljo. Uporabi popolno različico aplikacije.");
+    const base64=await new Promise((resolve,reject)=>{
+      const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=()=>reject(new Error("Branje izvoza ni uspelo."));reader.readAsDataURL(blob);
+    });
+    nativeFilesPlugin=nativeFilesPlugin||window.Capacitor.registerPlugin("HabitFiles");
+    const result=await nativeFilesPlugin.saveDocument({filename,mime:blob.type.split(";")[0],base64});
+    showToast(result.cancelled?"Izvoz je preklican.":"Datoteka je shranjena.",result.cancelled?"info":"success");
+    return !result.cancelled;
   }
+  const url=URL.createObjectURL(blob),link=document.createElement("a");
+  link.href=url;link.download=filename;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  showToast("Datoteka je pripravljena za prenos.","success");return true;
+}
+document.getElementById("csvExportBtn").addEventListener("click",async()=>{
+  try{await exportDocument(new Blob([buildActivityCsv()],{type:"text/csv;charset=utf-8"}),`habitflow-dejavnosti-${todayStr()}.csv`);}
+  catch(error){showToast(error.message||"Izvoz CSV ni uspel. Poskusi znova.","error",8000);}
 });
-document.getElementById("exportBtn").addEventListener("click",()=>{
+document.getElementById("exportBtn").addEventListener("click",async()=>{
   flushReflectionSave();
   try{
     const backup={...state,backupFormat:"habitflow",backupVersion:1,exportedAt:new Date().toISOString()};
-    const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
-    const url=URL.createObjectURL(blob),link=document.createElement("a");
-    link.href=url;link.download=`habitflow-varnostna-kopija-${todayStr()}.json`;link.click();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
-    showToast("Varnostna kopija je pripravljena za prenos.","success");
-  }catch(error){
-    console.error("HabitFlow izvoza ni mogel ustvariti:",error);
-    showToast("Izvoz ni uspel. Poskusi znova ali preveri prostor v brskalniku.","error",8000);
-  }
+    await exportDocument(new Blob([JSON.stringify(backup,null,2)],{type:"application/json"}),`habitflow-varnostna-kopija-${todayStr()}.json`);
+  }catch(error){showToast(error.message||"Izvoz ni uspel. Poskusi znova.","error",8000);}
 });
 document.getElementById("importBtn").addEventListener("click",()=>document.getElementById("importFile").click());
 document.getElementById("shareBtn").addEventListener("click",()=>{
@@ -2265,7 +2270,7 @@ document.getElementById("shareStats").addEventListener("click",()=>{
   ctx.font="bold 96px sans-serif";ctx.fillText(`${lastInsight.percent}%`,70,340);ctx.fillText(String(lastInsight.done),650,340);
   ctx.font="26px sans-serif";ctx.fillText("opravljenih načrtovanih dni",70,395);ctx.fillText("opravljenih dni navad",650,395);
   ctx.fillStyle="#a6b4d2";ctx.font="22px sans-serif";ctx.fillText("Majhni koraki. Trajne navade.",70,545);
-  c.toBlob(blob=>{if(!blob){showToast("Izvoz slike ni uspel.","error");return;}const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="habitflow-napredek.png";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+  c.toBlob(async blob=>{if(!blob){showToast("Izvoz slike ni uspel.","error");return;}try{await exportDocument(blob,"habitflow-napredek.png");}catch(error){showToast(error.message||"Izvoz slike ni uspel.","error");}});
 });
 
 /* ================= INIT ================= */
@@ -2282,11 +2287,14 @@ function suggestedPlatform(){
   return /iphone|ipad|ipod/i.test(ua)||(/Mac/i.test(navigator.platform)&&navigator.maxTouchPoints>1)?"ios":/android/i.test(ua)?"android":/windows/i.test(ua)?"windows":"other";
 }
 function updatePlatformStatus(){
-  const installed=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+  const native=isNativeAndroid();
+  const installed=native||window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
   document.getElementById("connectionStatus").textContent=navigator.onLine===false?"Brez povezave":"Povezava je na voljo";
-  document.getElementById("offlineStatus").textContent=offlineShellReady?"Aplikacija je pripravljena za uporabo brez povezave.":"Za pripravo uporabe brez povezave odpri aplikacijo z internetno povezavo.";
-  document.getElementById("installStatus").textContent=installed?"Odprto kot nameščena aplikacija.":"Namestitev ni obvezna. Podatki ostanejo v tem brskalniku.";
+  document.getElementById("offlineStatus").textContent=native?"Datoteke aplikacije so vključene v Androidov paket. Omrežje za beleženje ni potrebno.":offlineShellReady?"Aplikacija je pripravljena za uporabo brez povezave.":"Za pripravo uporabe brez povezave odpri aplikacijo z internetno povezavo.";
+  document.getElementById("installStatus").textContent=native?"Odprto v Androidovi aplikaciji HabitFlow. Ponovna namestitev prek brskalnika ni potrebna.":installed?"Odprto kot nameščena aplikacija.":"Namestitev ni obvezna. Podatki ostanejo v tem brskalniku.";
   document.getElementById("nativeInstall").classList.toggle("hidden",!installPrompt||installed);
+  document.getElementById("installPlatform").closest(".field").classList.toggle("hidden",native);
+  document.getElementById("installSteps").classList.toggle("hidden",native);
 }
 function renderInstallHelp(){
   const platform=document.getElementById("installPlatform").value;
@@ -2332,7 +2340,7 @@ document.getElementById("nativeInstall").addEventListener("click",async()=>{
 });
 window.addEventListener("online",updatePlatformStatus);window.addEventListener("offline",updatePlatformStatus);
 updatePlatformStatus();
-if("serviceWorker" in navigator){
+if("serviceWorker" in navigator&&!isNativeAndroid()){
   window.addEventListener("load",async()=>{
     try{
       await navigator.serviceWorker.register("/sw.js");await navigator.serviceWorker.ready;

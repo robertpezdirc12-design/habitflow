@@ -1,0 +1,93 @@
+# Android development host — not a released APK
+
+## Current status
+
+This repository now contains a Capacitor 8 Android project that bundles the existing
+HabitFlow web app. It is a development foundation, not a verified native release.
+The PWA remains independently deployable to Vercel; no Capacitor runtime is loaded
+in the normal website. Capacitor 8.7.1 is pinned consistently across CLI/core/Android
+and supports this project's Node 22 environment.
+
+Implemented source:
+- Android host in `android/`, app ID `app.habitflow.mobile`, current source minimum
+  SDK 24, target/compile SDK 36, Java 21;
+- local bundled `dist/` assets, no remote development URL or navigation allowlist;
+- no mixed cleartext content or WebView debugging, automatic Android cloud backup
+  disabled, no broad storage/health/notification permissions requested;
+- branded launcher/adaptive icons derived from the existing HabitFlow PNG;
+- native `HabitFiles` plugin for JSON/CSV/PNG export using Android's
+  `ACTION_CREATE_DOCUMENT` chooser, explicit cancellation, 10 MB file limit;
+- shared web export helper selects the native plugin only inside Android;
+- native host skips service-worker registration (assets are already bundled), and
+  shows appropriate installation/offline help;
+- JVM export-rule tests and a device host-configuration test, prepared but NOT run
+  in this environment.
+
+No AppWidget/Glance widget, native shared habit database, background service,
+notification actions, Health Connect or native timer alarm exists yet. The existing
+read-only surface contract is not silently exposed to Android components.
+
+## Tooling and reproducible steps
+
+Install Android Studio with Android SDK Platform 36, platform tools and compatible
+build tools, plus JDK 21. Set `ANDROID_HOME` (and `JAVA_HOME` if needed).
+
+```sh
+npm ci
+npm run test:all
+npm run android:sync
+npm run android:doctor
+npm run android:open
+```
+
+Or, on a machine with the prerequisites:
+
+```sh
+cd android
+./gradlew testDebugUnitTest assembleDebug
+# Start a compatible emulator or connect a device, then:
+./gradlew connectedDebugAndroidTest
+```
+
+On Windows use `gradlew.bat`. The Gradle wrapper needs access to its distribution,
+Google Maven and Maven Central. Java and the Android SDK are currently missing
+from this workspace; native compilation and device tests have not been run.
+The doctor deliberately fails when prerequisites are missing; it is not a
+compilation test.
+
+`android:sync` always runs the canonical web build first. Copied assets and generated
+Capacitor metadata are ignored by Git; do not commit a stale copy of `index.html` in
+Android assets. APK/AAB output, signing keys, SDK paths and IDE state are ignored.
+
+## Data and migration
+
+The installed app's localStorage is separate from the browser/PWA. Installing the
+Android host DOES NOT move or synchronize existing user data. Before switching,
+export the browser's JSON backup and import it inside the native app through the
+existing file chooser and preview/merge flow. Device validation of this path is
+required before recommending migration. Do not uninstall the old app/browser data
+until an export/import roundtrip is verified.
+
+The native exporter lets the user choose a storage provider/location; no file is
+silently uploaded or written to shared storage. A provider selected by the user
+might itself be cloud-backed. Interrupted exports may leave an incomplete document;
+retry under a new filename. Process death during the system picker is not recovered
+automatically. This behavior requires device testing and is not asserted by mocks.
+
+## Release gates / remaining work
+
+1. Run the Gradle JVM tests, assemble an APK and execute instrumentation tests.
+2. On API 24 and a current device, verify startup, safe areas, Back button,
+   rotation, storage persistence, background/resume and timers across midnight.
+3. Verify JSON/CSV/PNG export, cancellation, provider errors, large files and
+   existing JSON imports; verify a backup roundtrip before migrating real data.
+4. Confirm permissions and external-link handling; test offline cold launch.
+5. Select the permanent app ID before distribution, increment versions and keep
+   signing credentials outside Git/chat. No release signing or store upload is
+   configured.
+6. Only then add durable native shared storage and an actual AppWidget action
+   adapter. Native widgets cannot access browser localStorage directly.
+
+The npm test suite covers config/source assertions and mocked JavaScript bridge
+behavior, not Java compilation or a working document picker on Android. Chromium
+browser regressions continue to cover the unchanged web download path.
