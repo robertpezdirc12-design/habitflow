@@ -31,7 +31,7 @@ jobs:
       - run: npm run test:all
       - name: Browser reports
         if: always()
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: browser-reports-${{ github.sha }}
           path: .cache/browser-tests/
@@ -83,7 +83,7 @@ jobs:
           cat "$RUNNER_TEMP/gradle.log"
       - name: Android reports
         if: always()
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: android-reports-${{ github.sha }}
           path: |
@@ -94,9 +94,59 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: Test-only APK (not a store release)
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: habitflow-debug-${{ github.sha }}
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          retention-days: 7
+
+  android-emulator:
+    name: Android API 35 emulator smoke tests
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22.22.0'
+          cache: npm
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@4c125117fe7c5aed11272ec4213f602f012f89f2 # v5
+      - run: npm ci
+      - run: npm run android:sync
+      - name: Allow hardware acceleration on the disposable runner
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            echo '::error::This runner does not expose KVM for the Android emulator.'
+            exit 1
+          fi
+          sudo chmod a+rw /dev/kvm
+      - name: Run native instrumentation tests
+        uses: ReactiveCircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808 # v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-save -camera-back none
+          script: bash scripts/android-emulator-tests.sh
+      - name: Emulator test reports
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: android-emulator-reports-${{ github.sha }}
+          path: |
+            android/app/build/reports/androidTests/
+            android/app/build/outputs/androidTest-results/
+            ${{ runner.temp }}/habitflow-emulator.log
+          if-no-files-found: warn
           retention-days: 7
