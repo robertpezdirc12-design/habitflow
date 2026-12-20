@@ -10,7 +10,7 @@ Requires Node.js.
 npm run build
 ```
 
-This generates the static site in `dist/`.
+This generates the static site in `dist/`. Run `npm test` to verify archive history and backup-merge behavior.
 
 ## Data backup
 
