@@ -5,13 +5,21 @@
   "scripts": {
     "build": "node build.js",
     "test": "node --test",
-    "test:browser": "npm run build && node scripts/browser-tests.mjs",
-    "test:all": "npm test && npm run test:browser"
+    "test:browser": "npm run build && node --use-system-ca scripts/browser-tests.mjs",
+    "test:all": "npm test && npm run test:browser",
+    "android:sync": "npm run build && cap sync android",
+    "android:doctor": "node scripts/android-doctor.mjs",
+    "android:open": "cap open android"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@capacitor/cli": "8.7.1",
     "@sparticuz/chromium": "^158.0.1",
     "jsdom": "^31.3.0",
     "playwright-core": "^1.66.1"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.7.1",
+    "@capacitor/core": "8.7.1"
   }
 }

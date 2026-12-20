@@ -1,0 +1,9 @@
+{
+  "appId": "app.habitflow.mobile",
+  "appName": "HabitFlow",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}

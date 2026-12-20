@@ -23,6 +23,7 @@ const sandbox = {
 runInNewContext([
   section('function validClockTime(', '\nconst QUOTES'),
   section('function validDateString(', '\nfunction addDays('),
+  section('function normalizePomodoro(', '\nfunction pomodoroRemaining('),
   section('function normalizeState(', '\nfunction showToast('),
   section('function isActiveOn(', '\nconst WEEKDAY_NAMES'),
   section('function mergeBackupData(', '\nfunction finishImport(')

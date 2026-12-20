@@ -1,4 +1,4 @@
-const CACHE_NAME = 'habitflow-shell-v7';
+const CACHE_NAME = 'habitflow-shell-v14';
 const APP_SHELL = [
   '/',
   '/manifest.webmanifest',
@@ -8,7 +8,11 @@ const APP_SHELL = [
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
+});
+
+self.addEventListener('message', event => {
+  if (event.data?.type === 'ACTIVATE_UPDATE') self.skipWaiting();
 });
 
 self.addEventListener('activate', event => {

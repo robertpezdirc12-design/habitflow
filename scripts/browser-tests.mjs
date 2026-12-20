@@ -9,10 +9,11 @@ import {tmpdir} from 'node:os';
 
 const artifacts=resolve('.cache/browser-tests');await mkdir(artifacts,{recursive:true});
 const root=resolve('dist');
+let workerRevision='';
 const server=createServer(async(req,res)=>{
   const file=resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://local').pathname==='/'?'/index.html':new URL(req.url,'http://local').pathname));
   if(!file.startsWith(root+'/')){res.writeHead(403).end();return;}
-  try{const bytes=await readFile(file);res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.png':'image/png','.webmanifest':'application/manifest+json'})[extname(file)]||'application/octet-stream');res.end(bytes);}catch{res.writeHead(404).end();}
+  try{let bytes=await readFile(file);if(file.endsWith('/sw.js')&&workerRevision)bytes=Buffer.from(bytes.toString().replace(/habitflow-shell-v[0-9]+/,match=>match+workerRevision));res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.png':'image/png','.webmanifest':'application/manifest+json'})[extname(file)]||'application/octet-stream');res.end(bytes);}catch{res.writeHead(404).end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const url=`http://127.0.0.1:${server.address().port}`;
@@ -49,9 +50,26 @@ try{
   const getState=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('habitflow_v1')));
   async function addTemplate(name){await page.locator('#addBtn').click();await page.locator('#habitCatalog summary').evaluate(el=>{el.parentElement.open=true});await page.locator('#catalogResults button').filter({hasText:name}).click();await page.locator('#saveBtn').click();await page.locator('#overlay').waitFor({state:'hidden'});}
   await check('Empty mobile screen and service worker',async()=>{await page.goto(url);await page.evaluate(()=>navigator.serviceWorker.ready);await screenshot('mobile-empty');await audit('empty-dark');});
+  await check('First visit puts a real start action above the fold without adding demo data',async()=>{
+    for(const width of [320,390,1280]){
+      await page.setViewportSize({width,height:800});await page.evaluate(()=>scrollTo(0,0));
+      const box=await page.locator('#onboardingAdd').boundingBox();assert.ok(box&&box.y>=0&&box.y+box.height<800);
+      assert.equal(await page.locator('#todaySurfaces').isVisible(),false);
+      assert.equal(await page.locator('.view-controls').isVisible(),false);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    }
+    await screenshot('desktop-onboarding');
+    await page.locator('#onboardingAdd').click();await page.locator('#cancelBtn').click();
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'onboardingAdd');
+    const chooser=page.waitForEvent('filechooser');await page.locator('#onboardingImport').click();await chooser;
+    assert.equal(await page.evaluate(()=>state.habits.length),0);
+    await page.setViewportSize({width:390,height:844});await audit('onboarding-dark');
+  });
   await check('Create quantity, timer, avoidance and check habits through UI',async()=>{
     for(const name of ['Spij vodo','Umij zobe','Dan brez kajenja','Pojej zdrav obrok'])await addTemplate(name);
     assert.equal((await getState()).habits.length,4);
+    assert.equal(await page.locator('#emptyState').isVisible(),false);assert.equal(await page.locator('#todaySurfaces').isVisible(),true);
+    const main=await page.locator('#view-today').boundingBox(),surfaces=await page.locator('#todaySurfaces').boundingBox();assert.ok(main.y<surfaces.y);
   });
   await check('Ring view, quantity progress and persisted theme',async()=>{
     await page.locator('#layoutChoice').selectOption('rings');await page.locator('#accentChoice').selectOption('aurora');
@@ -138,9 +156,118 @@ try{
     const data=await getState();assert.equal(data.habits.filter(h=>h.archived).length,0);assert.ok(Object.keys(data.logs[data.habits[0].id]).length>=2);
     await page.locator('#layoutChoice').selectOption('rings');
   });
+  await check('Seven today surfaces, category filters and direct quantity input',async()=>{
+    await page.locator('#surfaceCategory').selectOption('health');
+    for(const view of ['tasks','history','month','score','streak','frequency','target']){
+      await page.locator('#surfaceView').selectOption(view);
+      assert.equal(await page.locator('[data-surface-card]').count(),4);
+      await audit(`surface-${view}-light`);
+    }
+    await page.locator('#surfaceCategory').selectOption('work');assert.equal(await page.locator('[data-surface-card]').count(),0);
+    await page.locator('#surfaceCategory').selectOption('health');await page.locator('#surfaceView').selectOption('tasks');
+    const card=page.locator('[data-surface-card]').filter({hasText:'Spij vodo'});
+    await card.locator('input').fill('6');await card.locator('button[type="submit"]').click();
+    const data=await getState(),h=data.habits.find(h=>h.name==='Spij vodo');assert.ok(Object.values(data.logs[h.id]).includes(6));
+    await page.locator('#surfaceStatus').selectOption('pending');assert.equal(await page.locator('[data-surface-card]').count(),2);
+    await page.reload();assert.equal(await page.locator('#surfaceStatus').inputValue(),'pending');
+    await page.locator('#surfaceStatus').selectOption('all');await page.locator('#surfaceCategory').selectOption('');
+  });
+  await check('Focus mode and timer control share the same persisted session',async()=>{
+    await page.evaluate(()=>{const h=state.habits.find(h=>h.kind==='timer');delete state.logs[h.id][todayStr()];delete state.timers[h.id];save();renderAll();});
+    await page.locator('#surfaceFocus').click();assert.equal(await page.locator('#view-today').isVisible(),false);
+    const card=page.locator('[data-surface-card]').filter({hasText:'Umij zobe'});
+    await card.locator('[data-surface-action="start"]').click();await page.reload();
+    assert.ok(await card.locator('[data-surface-action="pause"]').isVisible());
+    await page.evaluate(()=>{const h=state.habits.find(h=>h.kind==='timer');state.timers[h.id].start=Date.now()-61000;});
+    await card.locator('[data-surface-action="pause"]').click();
+    const data=await getState(),h=data.habits.find(h=>h.kind==='timer');assert.ok(Object.values(data.logs[h.id])[0]>=1);assert.equal(data.timers[h.id].start,0);
+    for(const width of [320,768,1440]){await page.setViewportSize({width,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
+    await page.setViewportSize({width:390,height:844});await page.locator('#surfaceView').selectOption('history');await screenshot('today-focus-history');await audit('today-focus-light');
+    await page.locator('#surfaceFocus').click();await page.locator('#surfaceView').selectOption('tasks');
+  });
+  await check('Three-habit shortlist persists, remains actionable and restores all habits',async()=>{
+    const total=await page.locator('[data-surface-card]').count();assert.ok(total>3);
+    for(let i=0;i<3;i++)await page.locator('[data-surface-pin]').nth(i).click();
+    await page.locator('[data-surface-pin]').nth(3).click();
+    assert.equal(await page.locator('[data-surface-pin][aria-pressed="true"]').count(),3);
+    await page.locator('#surfacePinned').click();assert.equal(await page.locator('[data-surface-card]').count(),3);
+    await page.reload();assert.equal(await page.locator('[data-surface-card]').count(),3);
+    await page.locator('#surfaceView').selectOption('month');
+    assert.ok(await page.locator('.month-day').count()>0);
+    for(const width of [320,390,768]){await page.setViewportSize({width,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
+    await page.setViewportSize({width:390,height:844});await audit('monthly-shortlist-light');await screenshot('monthly-shortlist');
+    await page.locator('[data-surface-pin]').first().click();assert.equal(await page.locator('[data-surface-card]').count(),2);
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'surfacePinned');
+    await page.locator('#surfacePinned').click();assert.equal(await page.locator('[data-surface-card]').count(),total);
+    await page.locator('#surfaceView').selectOption('tasks');
+  });
+  await check('Pomodoro resumes, completes and explicitly prepares breaks without changing habits',async()=>{
+    await page.locator('#pomodoroPanel summary').click();
+    await page.locator('#pomoPreset').selectOption('50');assert.equal(await page.locator('#pomoClock').textContent(),'50:00');
+    const logs=JSON.stringify((await getState()).logs);
+    await page.locator('#pomoToggle').click();assert.equal(await page.locator('#pomoToggle').textContent(),'Premor');
+    await page.evaluate(()=>{state.pomodoro.deadline=Date.now()+60000;save(false);});
+    await page.reload();await page.locator('#pomodoroPanel summary').click();
+    assert.equal(await page.locator('#pomoToggle').textContent(),'Premor');
+    await page.locator('#pomoToggle').click();assert.equal(await page.locator('#pomoToggle').textContent(),'Nadaljuj');
+    await page.locator('#pomoToggle').click();
+    await page.evaluate(()=>{state.pomodoro.deadline=Date.now()-1;tickTimers();});
+    assert.equal(await page.locator('#pomoClock').textContent(),'0:00');
+    await page.locator('#pomoNext').click();assert.equal(await page.locator('#pomoClock').textContent(),'10:00');
+    assert.equal(await page.locator('#pomoToggle').textContent(),'Začni odmor');
+    assert.equal(JSON.stringify((await getState()).logs),logs);
+    for(const width of [320,390,768]){await page.setViewportSize({width,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
+    await page.setViewportSize({width:390,height:844});await audit('pomodoro-light');await screenshot('pomodoro-break');
+    await page.locator('#pomoReset').click();await page.locator('#pomodoroPanel summary').click();
+  });
+  await check('Installation guide is accessible on each supported platform',async()=>{
+    await page.locator('#installBtn').click();
+    for(const platform of ['ios','android','windows','other']){await page.locator('#installPlatform').selectOption(platform);assert.ok(await page.locator('#installSteps li').count()>=2);}
+    assert.equal(await page.locator('#nativeInstall').isVisible(),false);
+    await page.locator('#installPlatform').selectOption('ios');await screenshot('install-ios-guide');await audit('install-guide-light');
+    for(let i=0;i<8;i++){await page.keyboard.press('Tab');assert.ok(await page.evaluate(()=>!!document.activeElement.closest('#installOverlay')));}
+    await page.keyboard.press('Escape');assert.ok(await page.locator('#installBtn').evaluate(e=>e===document.activeElement));
+    await page.locator('#themeBtn').click();await page.locator('#installBtn').click();await audit('install-guide-dark');await page.keyboard.press('Escape');
+  });
   await check('Offline reload serves cached application and retains habits',async()=>{
     await page.evaluate(()=>navigator.serviceWorker.ready);await context.setOffline(true);await page.reload();
     assert.equal(await page.locator('#habitList .habit').count(),4);await screenshot('offline');await context.setOffline(false);
+  });
+  await check('Offline launch shortcuts navigate without completing any habits',async()=>{
+    const before=(await getState()).logs;
+    await context.setOffline(true);
+    await page.goto(url+'/?view=today&focus=1');assert.ok(await page.locator('body').evaluate(e=>e.classList.contains('focus-mode')));
+    await page.goto(url+'/?view=calendar');assert.ok(await page.locator('#view-calendar').isVisible());
+    await page.goto(url+'/?view=stats');assert.ok(await page.locator('#view-stats').isVisible());
+    const session=(await getState()).pomodoro;
+    await page.goto(url+'/?view=pomodoro');assert.ok(await page.locator('#pomoToggle').isVisible());
+    assert.deepEqual((await getState()).pomodoro,session);
+    assert.deepEqual((await getState()).logs,before);
+    const manifest=await page.evaluate(async()=>await (await fetch('/manifest.webmanifest')).json());assert.equal(manifest.shortcuts.length,4);assert.equal(manifest.orientation,'any');
+    await context.setOffline(false);
+  });
+  await check('Real service worker update waits for consent and retains saved habits',async()=>{
+    await page.goto(url+'/?view=today');await page.evaluate(()=>navigator.serviceWorker.ready);
+    await page.locator('#addBtn').click();await page.locator('#fName').fill('Neshranjen osnutek');
+    const before=(await getState()).logs;
+    workerRevision='-update-test';
+    await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();});
+    await page.waitForFunction(()=>!document.getElementById('updateNotice').classList.contains('hidden'));
+    assert.equal(await page.locator('#fName').inputValue(),'Neshranjen osnutek');
+    assert.equal(await page.locator('#overlay').isVisible(),true);
+    await page.locator('#cancelBtn').click();await audit('update-prompt');
+    page.removeAllListeners('dialog');page.once('dialog',d=>d.dismiss());
+    await page.locator('#applyUpdate').click();assert.equal(await page.locator('#updateNotice').isVisible(),true);
+    assert.ok(await page.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration()).waiting));
+    await page.locator('#dismissUpdate').click();assert.equal(await page.locator('#updateNotice').isVisible(),false);
+    await page.reload();await page.locator('#updateNotice').waitFor({state:'visible'});
+    page.on('dialog',d=>d.accept());
+    await Promise.all([page.waitForEvent('load'),page.locator('#applyUpdate').click()]);
+    await page.evaluate(()=>navigator.serviceWorker.ready);
+    assert.deepEqual((await getState()).logs,before);
+    assert.equal(await page.locator('#updateNotice').isVisible(),false);
+    assert.equal(await page.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration()).waiting),false);
+    await context.setOffline(true);await page.reload();assert.deepEqual((await getState()).logs,before);await context.setOffline(false);
   });
   await check('No uncaught browser errors',async()=>assert.deepEqual(pageErrors,[]));
   await check('WCAG A/AA automated scans',async()=>{const failed=a11y.filter(a=>a.violations.length);assert.equal(failed.length,0,JSON.stringify(failed));});

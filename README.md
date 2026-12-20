@@ -14,7 +14,7 @@ HabitFlow is a Slovenian-language, offline-capable habit tracker PWA. It stores 
 
 ## Run locally
 
-Requires Node.js 22.13+ (for the test tooling); the app has no third-party runtime dependencies.
+Requires Node.js 22.22+ (for the test tooling); the app has no third-party runtime dependencies.
 Run `npm ci` before running tests.
 
 ```sh
@@ -125,3 +125,52 @@ isolated container. Do not use this test browser to browse untrusted sites.
 Remaining manual coverage: Safari/WebKit and Firefox, physical iOS/Android devices,
 PWA installation prompts, push/notification permissions on real devices, screen-reader
 usability and full visual/accessibility review. A Chromium mobile viewport is not an iPhone emulator.
+
+## Today surfaces and platform installation
+
+The top panel **Danes na dlani** offers six in-app views (tasks, history,
+consistency, streaks, frequency and targets), category/status filters and a focused
+layout. Confirm habits, enter quantities and start/pause timers directly there.
+Preferences are included in JSON backups. The original list, rings, calendar and
+statistics remain available when exiting focus mode.
+
+Use the install icon for Android, iPhone/iPad, Windows and other browser instructions.
+The browser's install action is offered only when available. The manifest adds
+Today, Calendar, Statistics and Pomodoro launch shortcuts; support depends on the browser.
+The UI clearly distinguishes local/offline operation from cloud synchronization.
+
+These are **in-app surfaces**, not Android/iOS/Windows system widgets. Native widgets,
+HealthKit/Health Connect, Live Activities and watches remain unimplemented. The
+shared snapshot/action boundary and next native requirements are documented in
+[`docs/platform-surfaces.md`](docs/platform-surfaces.md).
+
+Browser tests now use Node's system CA store in addition to its bundled roots, so
+managed-network certificates work without disabling TLS verification. Use Node
+22.22+ for the complete test suite.
+
+## Android development project
+
+An initial Capacitor Android host now lives in `android/` and reuses the canonical
+web app. `npm run android:sync` builds/copies the app; `npm run android:doctor`
+checks local prerequisites; `npm run android:open` opens Android Studio.
+A native document-picker export adapter is included for JSON/CSV/PNG.
+
+**A debug APK has been compiled and smoke-tested on an API 35 emulator.**
+The verified run passed JVM tests, lint, APK compilation and native WebView/activity
+recreation tests. It is not a released or physical-device-validated app. System
+document-picker and broader lifecycle checks are still required. No native
+widget or health integration is implemented. See
+[`docs/android-development.md`](docs/android-development.md) for build, migration,
+privacy and release gates. The web PWA still has no third-party runtime dependency;
+Capacitor dependencies apply only to native packaging.
+
+## Standalone Pomodoro focus sessions
+
+Open **Fokus · Pomodoro** below the Today cards, or use `/?view=pomodoro`.
+Choose 25/5 or 50/10 minutes, start/pause/resume, and explicitly prepare/start the
+next phase. A saved deadline reconciles elapsed time after reload or suspension;
+it does not run an OS background alarm or automatically complete habits.
+JSON exports pause the portable session; merging retains the local session.
+The global data reset clears it. Changes to the system clock can affect timing.
+
+Validation and remaining release gates: [`docs/release-readiness.md`](docs/release-readiness.md).

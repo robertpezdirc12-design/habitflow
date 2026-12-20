@@ -1,0 +1,152 @@
+name: Validate web and Android
+
+on:
+  push:
+    branches: [main, 'arena/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Web tests and browser checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22.22.0'
+          cache: npm
+      - run: npm ci
+      - run: npm run test:all
+      - name: Browser reports
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: browser-reports-${{ github.sha }}
+          path: .cache/browser-tests/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
+
+  android:
+    name: Android JVM tests, lint and debug APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22.22.0'
+          cache: npm
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android compile tools
+        shell: bash
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            echo "::error::Android SDK Manager is missing from the hosted runner."
+            exit 1
+          fi
+          if ! "$SDKMANAGER" 'platform-tools' 'platforms;android-36' 'build-tools;36.0.0' > "$RUNNER_TEMP/sdk.log" 2>&1; then
+            tail -n 20 "$RUNNER_TEMP/sdk.log" | sed 's/^/::error::/'
+            exit 1
+          fi
+      - uses: gradle/actions/setup-gradle@4c125117fe7c5aed11272ec4213f602f012f89f2 # v5
+      - run: npm ci
+      - run: npm run android:sync
+      - run: npm run android:doctor
+      - name: Compile and validate Android source
+        working-directory: android
+        shell: bash
+        run: |
+          if ! ./gradlew --no-daemon --console=plain  :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest > "$RUNNER_TEMP/gradle.log" 2>&1; then
+            grep -E -A 12 '^\* What went wrong:|error:|Error:' "$RUNNER_TEMP/gradle.log" | head -n 8 | sed 's/^/::error::/' || true
+            tail -n 8 "$RUNNER_TEMP/gradle.log"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/gradle.log"
+      - name: Android reports
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: android-reports-${{ github.sha }}
+          path: |
+            android/app/build/reports/
+            android/app/build/test-results/
+            ${{ runner.temp }}/gradle.log
+            ${{ runner.temp }}/sdk.log
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Test-only APK (not a store release)
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: habitflow-debug-${{ github.sha }}
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  android-emulator:
+    name: Android API 35 emulator smoke tests
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22.22.0'
+          cache: npm
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@4c125117fe7c5aed11272ec4213f602f012f89f2 # v5
+      - run: npm ci
+      - run: npm run android:sync
+      - name: Allow hardware acceleration on the disposable runner
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            echo '::error::This runner does not expose KVM for the Android emulator.'
+            exit 1
+          fi
+          sudo chmod a+rw /dev/kvm
+      - name: Run native instrumentation tests
+        uses: ReactiveCircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808 # v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-save -camera-back none
+          script: bash scripts/android-emulator-tests.sh
+      - name: Emulator test reports
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: android-emulator-reports-${{ github.sha }}
+          path: |
+            android/app/build/reports/androidTests/
+            android/app/build/outputs/androidTest-results/
+            ${{ runner.temp }}/habitflow-emulator.log
+          if-no-files-found: warn
+          retention-days: 7

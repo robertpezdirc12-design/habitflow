@@ -183,7 +183,17 @@
   .habit.done .check-btn{background:var(--green);border-color:var(--green);color:#06281a;box-shadow:0 6px 18px rgba(61,220,132,.4)}
   .check-btn:active{transform:scale(.92)}
 
-  .empty{text-align:center;padding:48px 20px;color:var(--muted)}
+  .empty{text-align:center;padding:24px 20px;color:var(--muted)}
+  .no-active-habits:not(.focus-mode) #todaySurfaces,.no-active-habits .view-controls{display:none}
+  .first-visit .hero{display:none}
+  .first-visit #emptyState{background:linear-gradient(135deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:var(--radius)}
+  .onboarding-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:20px 0 12px}
+  .onboarding-actions button{flex:0 1 auto;min-height:44px}
+  .onboarding-note{font-size:12px;max-width:460px;margin:0 auto 18px;line-height:1.6}
+  .first-visit .empty .big{font-size:38px}
+  .first-visit .empty h3{font-size:23px}
+  .first-visit .platform-status{margin:10px 0}
+
   .empty .big{font-size:52px;margin-bottom:10px}
   .empty h3{color:var(--text);margin-bottom:6px}
 
@@ -435,6 +445,36 @@
   @media(max-width:440px){.ring-grid{gap:8px}.ring-grid .habit{padding:16px 8px}.ring-grid .habit-icon{width:100px;height:100px;min-height:100px}.ring-grid .habit-name{font-size:15px}.ring-grid .quick-btn{padding:8px;font-size:11px}.insight-kpis strong{font-size:25px}}
   @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
+  .surface-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 10px}
+  .surface-filters label{font-size:12px;font-weight:700;color:var(--muted);min-width:0}
+  .surface-filters select{display:block;width:100%;min-width:0;min-height:44px;margin-top:5px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--card2);color:var(--text);font:inherit}
+  .surface-tools{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.surface-tools button{min-height:44px}
+  .surface-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .surface-card{border:1px solid var(--line);background:var(--bg2);border-radius:14px;padding:14px;min-width:0}
+  .surface-card header{flex-wrap:nowrap;justify-content:flex-start;align-items:flex-start;margin:0 0 12px;gap:10px}
+  .surface-card header>div{min-width:0}.surface-card h3{font-size:14px;overflow-wrap:anywhere;line-height:1.4}.surface-card p{font-size:11px;color:var(--muted);margin-top:4px}
+  .surface-icon{display:grid;place-items:center;flex-shrink:0;width:36px;height:36px;border-radius:10px;color:var(--accent);background:var(--card2)}.surface-icon svg{width:24px;height:24px}
+  .surface-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.surface-actions button{min-height:44px;white-space:normal}
+  .surface-quantity{display:flex;gap:7px;align-items:center;flex-wrap:wrap;width:100%;font-size:12px;color:var(--muted)}.surface-quantity label{flex:1;min-width:70px}.surface-quantity input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:9px;padding:8px;background:var(--card);color:var(--text);font:inherit;font-size:16px}
+  .surface-clock{font-variant-numeric:tabular-nums;font-size:24px;color:var(--accent);font-weight:800}.surface-clock small{display:block;font-size:10px;font-weight:500;color:var(--muted)}
+  .surface-disclaimer{font-size:11px;color:var(--muted);margin:16px 0 0;line-height:1.6}
+  .surface-history{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.surface-day{display:grid;place-items:center;min-height:22px;border-radius:5px;font-size:11px;background:var(--card2);color:var(--muted)}.surface-day.done{background:var(--green);color:#06281a}.surface-day.skipped{color:var(--accent)}
+  [data-theme="light"] .surface-day.done{color:white}
+  .pomo-panel summary{cursor:pointer;font-size:17px;font-weight:700;min-height:44px;padding:8px 0}.pomo-controls{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin:16px 0}.pomo-controls label{display:grid;gap:8px;font-size:13px;color:var(--muted);max-width:100%}.pomo-controls select{max-width:100%;padding:12px;border-radius:10px;background:var(--card2);color:var(--text);border:1px solid var(--line)}.pomo-clock{display:grid;gap:4px}.pomo-clock strong{font-size:42px;font-variant-numeric:tabular-nums;color:var(--accent)}.pomo-panel button:disabled{opacity:.6;cursor:default}
+  .surface-pin{margin-top:12px;min-height:44px}.surface-pin[aria-pressed="true"],#surfacePinned[aria-pressed="true"]{border-color:var(--accent);color:var(--text)}
+  .surface-month>p{font-size:14px;font-weight:700;text-transform:capitalize;margin:0 0 12px}.month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.month-grid>small{font-size:10px;color:var(--muted)}.month-day{padding:5px 0;border-radius:8px;background:var(--card2);font-size:12px;border:1px solid var(--line)}.month-day small{display:block;min-height:14px}.month-day.done{background:var(--accent);color:#101522}[data-theme="light"] .month-day.done{color:#fff}.month-day.partial{border:2px solid var(--accent)}.month-day.future,.month-day.rest{background:transparent;color:var(--muted)}
+  .surface-number{font-size:30px;font-weight:800;color:var(--accent)}.surface-number small{display:block;font-size:11px;color:var(--muted);font-weight:500}
+  .surface-frequency{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:11px}.surface-frequency small{display:block;color:var(--muted);margin-top:6px}
+  .surface-target{font-size:13px;color:var(--muted)}.surface-target progress{display:block;width:100%;margin-top:10px;accent-color:var(--accent)}
+  .focus-mode .hero,.focus-mode .tabs,.focus-mode main,.focus-mode footer,.focus-mode .fab{display:none!important}
+  .focus-mode .quick-panel{margin-top:24px}.focus-mode .surface-card{padding:20px}.focus-mode .surface-card h3{font-size:17px}
+  .update-notice{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:14px;margin:12px 0;border:1px solid var(--accent);border-radius:12px;background:var(--card)}.update-notice p{font-size:13px}.update-notice .surface-tools{margin:0}
+  .platform-status{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin:12px 0}.platform-status span{background:var(--card);border:1px solid var(--line);padding:6px 9px;border-radius:20px}
+  #installOverlay{z-index:95}.install-dialog{max-width:540px}.install-dialog li{margin:12px 0;line-height:1.6;font-size:14px}.install-dialog ol{padding-left:22px}.install-dialog p{font-size:13px;color:var(--muted);line-height:1.6;margin:10px 0}.install-dialog h4{margin-top:18px}.install-dialog button{min-height:44px}.install-dialog .modal-actions{position:sticky;bottom:0;background:var(--card);padding:10px 0}
+  .wrap{padding-top:max(24px,env(safe-area-inset-top));padding-bottom:max(80px,calc(32px + env(safe-area-inset-bottom)))}
+  .fab{bottom:max(22px,calc(12px + env(safe-area-inset-bottom)))}
+  @media(max-width:560px){.surface-grid{grid-template-columns:1fr}.surface-filters{grid-template-columns:1fr 1fr}.surface-filters label:last-child{grid-column:1/-1}.quick-panel-head{flex-wrap:wrap}.quick-count{white-space:normal}.surface-card h3{font-size:16px}}
+
 </style>
 </head>
 <body>
@@ -471,13 +511,11 @@
     <div class="msg" id="heroMsg" aria-live="polite"></div>
   </section>
 
-  <section class="quick-panel" aria-labelledby="quickPanelTitle">
-    <div class="quick-panel-head">
-      <div><h2 id="quickPanelTitle">⚡ Hiter vnos</h2><div class="sub">Označi navado ali vnesi količino kar tukaj.</div></div>
-      <span class="quick-count" id="quickCount" aria-live="polite"></span>
-    </div>
-    <div class="quick-list" id="quickActions"></div>
+  <section id="updateNotice" class="update-notice hidden" aria-labelledby="updateTitle">
+    <div><strong id="updateTitle">Na voljo je nova različica</strong><p id="updateMessage" role="status">Shrani odprte vnose, nato posodobi. Shranjene navade ostanejo.</p></div>
+    <div class="surface-tools"><button id="applyUpdate" class="quick-btn">Posodobi</button><button id="dismissUpdate" class="quick-btn">Pozneje</button></div>
   </section>
+  <div class="platform-status" role="status"><span id="connectionStatus"></span><span>Podatki samo v tej napravi · brez samodejne sinhronizacije</span></div>
 
   <nav class="tabs" role="tablist" aria-label="Pogledi v HabitFlow">
     <button class="tab active" id="tab-today" role="tab" aria-selected="true" aria-controls="view-today" data-view="today" tabindex="0">✅ Danes</button>
@@ -498,6 +536,8 @@
       <div class="big">🌱</div>
       <h3 id="emptyStateTitle">Še nimaš nobene navade</h3>
       <p id="emptyStateDescription">Dodaj prvo navado in začni graditi svojo verigo.<br>Že 2 minuti na dan štejejo!</p>
+      <div class="onboarding-actions"><button id="onboardingAdd" class="btn primary">＋ Dodaj prvo navado</button><button id="onboardingImport" class="quick-btn">Uvozi svojo varnostno kopijo</button></div>
+      <p class="onboarding-note">Brez prijave in brez omejitve navad. Začni s svojo navado ali izberi predlog spodaj.</p>
       <div id="quickStart" class="quick-start"></div>
       <section class="template-area" aria-labelledby="templateTitle">
         <h4 id="templateTitle">Ali začni s pripravljenim paketom?</h4>
@@ -572,12 +612,53 @@
     </div>
   </main>
 
+  <section class="quick-panel" id="todaySurfaces" aria-labelledby="quickPanelTitle">
+    <div class="quick-panel-head">
+      <div><h2 id="quickPanelTitle">Danes na dlani</h2><div class="sub">Brez računa, oglasov in plačljivih odklepov.</div></div>
+      <span class="quick-count" id="quickCount" aria-live="polite"></span>
+    </div>
+    <div class="surface-filters">
+      <label>Kategorija<select id="surfaceCategory"><option value="">Vse kategorije</option><option value="health">Zdravje</option><option value="wellbeing">Dobro počutje</option><option value="learning">Učenje</option><option value="work">Delo</option><option value="home">Dom</option><option value="personal">Osebno</option></select></label>
+      <label>Stanje<select id="surfaceStatus"><option value="all">Vse navade</option><option value="pending">Za opraviti</option><option value="done">Opravljene</option><option value="skipped">Preskočene</option></select></label>
+      <label>Prikaz<select id="surfaceView"><option value="tasks">Naloge</option><option value="history">Zgodovina</option><option value="month">Mesečni zemljevid</option><option value="score">Uspešnost</option><option value="streak">Nizi</option><option value="frequency">Pogostost</option><option value="target">Cilji</option></select></label>
+    </div>
+    <p id="surfaceHelp" class="weekday-help"></p>
+    <div class="surface-tools"><button id="surfaceFocus" class="quick-btn" aria-pressed="false">Samo pregled Danes</button><button id="surfacePinned" class="quick-btn" aria-pressed="false">Samo izbrane · 0/3</button><button id="surfaceAdd" class="quick-btn">＋ Dodaj navado</button></div>
+    <div class="quick-list surface-grid" id="quickActions"></div>
+    <p class="surface-disclaimer">To so prikazi v aplikaciji, ne sistemski pripomočki. Časovnik nima alarma ob zaprti aplikaciji.</p>
+  </section>
+
+  <details class="quick-panel pomo-panel" id="pomodoroPanel">
+    <summary>⏱ Fokus · Pomodoro</summary>
+    <p class="weekday-help">Ena naloga naenkrat. Delo in odmor zaženeš sam; seja ne označi nobene navade.</p>
+    <div class="pomo-controls"><label>Ritem<select id="pomoPreset"><option value="25">25 min dela / 5 min odmora</option><option value="50">50 min dela / 10 min odmora</option></select></label>
+    <div class="pomo-clock"><span id="pomoPhase">Delo</span><strong id="pomoClock" role="timer" aria-label="Preostali čas fokusne seje">25:00</strong></div></div>
+    <p id="pomoStatus" role="status" class="weekday-help"></p>
+    <div class="surface-tools"><button id="pomoToggle" class="quick-btn">Začni delo</button><button id="pomoNext" class="quick-btn" hidden>Pripravi odmor</button><button id="pomoReset" class="quick-btn">Ponastavi sejo</button></div>
+    <p class="surface-disclaimer">Brez zvočnega alarma ali obvestila ob zaprti aplikaciji. Ob vrnitvi se preostali čas izračuna iz shranjenega roka. Sprememba sistemske ure lahko vpliva na čas.</p>
+  </details>
+
   <footer>
     <span style="color:var(--text);font-weight:700">Made by Markec</span> · Podatki se shranijo samo v tvoj brskalnik (localStorage). · Namesti aplikacijo za hiter dostop in uporabo brez povezave po prvem obisku. · <button id="resetBtn">Počisti vse podatke</button>
   </footer>
 </div>
 
 <button class="fab" id="addBtn">＋ Dodaj navado</button>
+
+<div class="overlay" id="installOverlay" aria-hidden="true">
+  <section class="modal install-dialog" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+    <h3 id="installTitle">HabitFlow na tvoji napravi</h3>
+    <p id="installStatus" role="status"></p>
+    <button id="nativeInstall" class="btn primary hidden">Namesti z brskalnikom</button>
+    <div class="field"><label for="installPlatform">Navodila za napravo</label><select id="installPlatform"><option value="android">Android</option><option value="ios">iPhone / iPad</option><option value="windows">Windows</option><option value="other">Drugi računalniki</option></select></div>
+    <ol id="installSteps"></ol>
+    <h4>Deluje tudi brez povezave</h4><p id="offlineStatus"></p>
+    <h4>Tvoji podatki ostanejo pri tebi</h4><p>Ni prijave, oglasov ali plačljivih odklepov. Podatki se ne prenašajo samodejno med napravami ali brskalniki. Pred menjavo naprave izvozi varnostno kopijo JSON in jo uvozi na novi napravi.</p>
+    <h4>Kaj spletna različica še ne podpira?</h4><p>Sistemskih pripomočkov, Apple Health, Health Connect, Apple Watch, Live Activities in dejanj iz obvestil še ni. Opomniki delujejo le ob odprti aplikaciji; časovnik ob zaprti aplikaciji ne sproži alarma.</p>
+    <p>Na podprtih napravah dolg pritisk ali desni klik na nameščeno ikono odpre bližnjice Danes, Koledar, Statistika in Fokus. Razpoložljivost določa brskalnik.</p>
+    <div class="modal-actions"><button id="installClose" class="btn primary">Razumem</button></div>
+  </section>
+</div>
 
 <!-- MODAL -->
 <div class="overlay" id="overlay" aria-hidden="true">
@@ -808,6 +889,9 @@ function normalizeState(data){
   }
   clean.viewMode=data.viewMode==="rings"?"rings":"list";
   clean.accentTheme=data.accentTheme==="aurora"?"aurora":"default";
+  const prefs=data.surfacePrefs||{};
+  clean.surfacePrefs={category:HABIT_CATEGORIES.some(c=>c.id===prefs.category)?prefs.category:"",status:["all","pending","done","skipped"].includes(prefs.status)?prefs.status:"all",view:["tasks","history","month","score","streak","frequency","target"].includes(prefs.view)?prefs.view:"tasks",focus:prefs.focus===true,pinnedOnly:prefs.pinnedOnly===true,pinnedIds:[...new Set(Array.isArray(prefs.pinnedIds)?prefs.pinnedIds.filter(id=>clean.habits.some(h=>h.id===id&&!h.archived)):[])].slice(0,3)};
+  clean.pomodoro=normalizePomodoro(data.pomodoro);
   clean.completedAt=Object.create(null);
   clean.timers=Object.create(null);
   for(const h of clean.habits){
@@ -966,67 +1050,116 @@ function allDueHabitsDone(){
   return due.length>0&&due.every(habitDoneToday);
 }
 
-/* ============== WIDGET-LIKE QUICK ACTIONS ============== */
-function renderQuickActions(habits){
-  const list=document.getElementById("quickActions");
-  const count=document.getElementById("quickCount");
-  const today=todayStr(),scheduled=habits.filter(h=>isScheduledOn(h,today));
-  const skippedCount=scheduled.filter(h=>isSkipped(h.id,today)).length;
-  const due=scheduled.filter(h=>isDueToday(h)&&!isSkipped(h.id,today));
-  const completed=due.filter(h=>isDone(h.id,today)).length;
-  const weeklyClosed=scheduled.filter(h=>isWeeklyGoal(h)&&weekCount(h.id)>=targetNum(h)&&!isDone(h.id,today)&&!isSkipped(h.id,today)).length;
-  count.textContent=!habits.length?"":!scheduled.length?"Danes prost dan":!due.length?weeklyClosed?(skippedCount?`${skippedCount} preskočeno · cilj dosežen`:"Tedenski cilj dosežen"):skippedCount?`${skippedCount} preskočeno`:"Danes prost dan":`${completed}/${due.length} danes${skippedCount?` · ${skippedCount} preskočeno`:""}`;
-  if(!habits.length){
-    list.innerHTML='<div class="quick-empty">Dodaj navado in jo boš lahko beležil z enim dotikom. 🌱</div>';
-    return;
-  }
-  list.innerHTML=habits.map(h=>{
-    const metric=Number(h.metricTarget)>0;
-    const value=state.logs[h.id]?.[today];
-    const logged=isDone(h.id,today),skipped=isSkipped(h.id,today);
-    const scheduled=isScheduledOn(h,today),weeklyMet=isWeeklyGoal(h)&&weekCount(h.id)>=targetNum(h);
-    const meta=!scheduled?`Danes prost dan · ${esc(scheduleLabel(h))}`:skipped?"Danes preskočeno · niz ostane":weeklyMet&&!logged?`${weekCount(h.id)}/${targetNum(h)} ta teden · cilj dosežen`:metric
-      ? (value===undefined?`Cilj ${h.metricTarget} ${esc(h.metricUnit||"")}`:`Danes ${esc(String(value))} / ${h.metricTarget} ${esc(h.metricUnit||"")}`)
-      : h.target==="custom"?`${weekCount(h.id)}/${targetNum(h)} ta teden · ${esc(scheduleLabel(h))}`
-      : (h.target==="daily"?"Vsak dan":`${weekCount(h.id)}/${targetNum(h)} ta teden`) + (logged?" · danes označeno":" · danes še ni označeno");
-    const reminderMeta=h.reminderTime?` · 🔔 ${esc(h.reminderTime)}`:"";
-    const weekDays=Array.from({length:7},(_,i)=>addDays(new Date(),i-6));
-    const weekLabel=weekDays.map(day=>{
-      const ds=dstr(day),dayScheduled=isScheduledOn(h,ds);
-      return `${day.toLocaleDateString("sl-SI",{weekday:"short",day:"numeric",month:"short"})}: ${!dayScheduled?"prosti dan":isSkipped(h.id,ds)?"preskočeno":isDone(h.id,ds)?"opravljeno":"še ne"}`;
-    }).join("; ");
-    const weekDots=weekDays.map(day=>{
-      const ds=dstr(day),done=isDone(h.id,ds),skipped=isSkipped(h.id,ds),dayScheduled=isScheduledOn(h,ds),isToday=ds===today;
-      const label=day.toLocaleDateString("sl-SI",{weekday:"long",day:"numeric",month:"long"});
-      const status=!dayScheduled?"prosti dan":skipped?"preskočeno":done?"opravljeno":"še ni opravljeno";
-      return `<span class="quick-day ${done?"is-done":""} ${skipped?"is-skipped":""} ${!dayScheduled?"is-rest-day":""} ${isToday?"is-today":""}" title="${esc(label)} — ${status}" aria-hidden="true"></span>`;
+function getHabitMonth(h, reference=new Date()){
+  const year=reference.getFullYear(),month=reference.getMonth(),today=dstr(reference);
+  const first=new Date(year,month,1),count=new Date(year,month+1,0).getDate();
+  const days=Array.from({length:count},(_,i)=>{
+    const date=dstr(new Date(year,month,i+1));
+    const eligible=date>=dstr(new Date(h.createdAt))&&isScheduledOn(h,date);
+    const quantity=Number(state.logs[h.id]?.[date])||0;
+    const status=date>today?"future":!eligible?"rest":isSkipped(h.id,date)?"skipped":isDone(h.id,date)?"done":h.metricTarget>0&&quantity>0?"partial":"missed";
+    return {date,day:i+1,status};
+  });
+  return {label:first.toLocaleDateString("sl-SI",{month:"long",year:"numeric"}),offset:(first.getDay()+6)%7,days};
+}
+function renderHabitMonth(month){
+  const labels={done:"opravljeno",partial:"delno opravljeno",missed:"brez vnosa",skipped:"preskočeno",rest:"prosti dan",future:"prihodnji dan"};
+  const symbols={done:"✓",partial:"◐",missed:"·",skipped:"↶",rest:"–",future:""};
+  return `<div class="surface-month"><p>${esc(month.label)}</p><div class="month-grid">${["Pon","Tor","Sre","Čet","Pet","Sob","Ned"].map(n=>`<small aria-hidden="true">${n}</small>`).join("")}${'<span aria-hidden="true"></span>'.repeat(month.offset)}${month.days.map(d=>`<span class="month-day ${d.status}" role="img" aria-label="${d.date}: ${labels[d.status]}" title="${d.date}: ${labels[d.status]}"><span aria-hidden="true">${d.day}<small>${symbols[d.status]||"&nbsp;"}</small></span></span>`).join("")}</div></div>`;
+}
+
+/* Versioned, read-only view models. Native widget adapters are not installed. */
+function getTodaySurfaceSnapshot(){
+  const date=todayStr();
+  const habits=state.habits.filter(h=>!h.archived).map(h=>{
+    const done=isDone(h.id,date),skipped=isSkipped(h.id,date),scheduled=isScheduledOn(h,date),due=isDueToday(h);
+    const kind=h.kind||(h.metricTarget>0?"quantity":"check"),timer=state.timers?.[h.id];
+    const elapsed=timer?.date===date?timerSeconds(timer):0;
+    const value=state.logs[h.id]?.[date];
+    const quantity=value===true?(h.metricTarget||1):Number(value)||0;
+    const history=Array.from({length:30},(_,i)=>{
+      const day=addDays(new Date(),i-29),ds=dstr(day);
+      const eligible=ds>=dstr(new Date(h.createdAt))&&isScheduledOn(h,ds);
+      return {date:ds,weekday:(day.getDay()+6)%7,status:!eligible?"rest":isSkipped(h.id,ds)?"skipped":isDone(h.id,ds)?"done":"missed"};
+    });
+    const eligible=history.filter(d=>["done","missed"].includes(d.status)),completed=eligible.filter(d=>d.status==="done").length;
+    const frequency=Array.from({length:7},(_,i)=>({weekday:i,done:eligible.filter(d=>d.weekday===i&&d.status==="done").length,total:eligible.filter(d=>d.weekday===i).length}));
+    return {id:h.id,name:h.name,icon:h.icon,color:h.color,category:h.category||"",kind,
+      status:!scheduled?"rest":skipped?"skipped":done?"done":!due?"weekly-met":"pending",
+      quantity,target:h.metricTarget||0,unit:h.metricUnit||"",streak:currentStreak(h.id),history,frequency,month:getHabitMonth(h),
+      consistency:eligible.length?Math.round(completed/eligible.length*100):null,
+      progress:done?1:h.metricTarget>0?Math.min(1,quantity/h.metricTarget):0,
+      timer:{running:!!(timer?.start&&timer.date===date),elapsedSeconds:elapsed,remainingSeconds:Math.max(0,(h.metricTarget||0)*60-Math.max(elapsed,quantity*60))},
+      actions:!scheduled||(!due&&!done)?[]:skipped?["restore"]:kind==="timer"?(done?[]:[timer?.start&&timer.date===date?"pause":"start"]):h.metricTarget>0?["quantity"]:[done?"clear":"complete"]};
+  });
+  return {schemaVersion:1,date,generatedAt:Date.now(),capabilities:{inAppActions:true,nativeWidgets:false,healthSync:false,backgroundAlarms:false},habits};
+}
+function renderQuickActions(){
+  const snapshot=getTodaySurfaceSnapshot(),prefs=state.surfacePrefs||{category:"",status:"all",view:"tasks",focus:false};
+  document.getElementById("surfaceCategory").value=prefs.category;
+  document.getElementById("surfaceStatus").value=prefs.status;
+  document.getElementById("surfaceView").value=prefs.view;
+  document.body.classList.toggle("focus-mode",!!prefs.focus);
+  const focus=document.getElementById("surfaceFocus");focus.setAttribute("aria-pressed",String(!!prefs.focus));focus.textContent=prefs.focus?"Prikaži celo aplikacijo":"Samo pregled Danes";
+  const pinnedIds=(prefs.pinnedIds||[]).filter(id=>snapshot.habits.some(h=>h.id===id));
+  const pinnedButton=document.getElementById("surfacePinned");pinnedButton.setAttribute("aria-pressed",String(!!prefs.pinnedOnly));pinnedButton.textContent=`${prefs.pinnedOnly?"Prikaži vse":"Samo izbrane"} · ${pinnedIds.length}/3`;
+  const group=snapshot.habits.filter(h=>(!prefs.category||h.category===prefs.category)&&(!prefs.pinnedOnly||pinnedIds.includes(h.id)));
+  const shown=group.filter(h=>prefs.status==="all"||h.status===prefs.status);
+  const due=group.filter(h=>["pending","done"].includes(h.status)),done=due.filter(h=>h.status==="done").length;
+  document.getElementById("quickCount").textContent=`${done}/${due.length} danes · ${shown.length} prikazanih`;
+  const explanations={month:"Tekoči mesec · ✓ opravljeno, ◐ delno, · brez vnosa, ↶ preskočeno, – prosti dan. Prihodnji dnevi nimajo oznake. Dejanja spodaj veljajo le za danes.",tasks:"Potrdi navado, vnesi količino ali upravljaj časovnik kar tukaj.",history:"Zadnjih 28 dni: ✓ opravljeno, · brez vnosa, ↶ preskočeno, – prosti dan.",score:"Delež opravljenih načrtovanih dni v zadnjih 30 dneh. Pri tedenskih ciljih meri dnevno aktivnost, ne doseganja tedenskega cilja.",streak:"Trenutni niz iz obstoječega dnevnika. Prosti in preskočeni dnevi ga ne prekinejo.",frequency:"Opravljeni dnevi glede na načrtovane, po dnevih v tednu v zadnjih 30 dneh.",target:"Današnja količina glede na cilj. Izmerjeni čas se shrani ob premoru ali doseženem cilju."};
+  document.getElementById("surfaceHelp").textContent=explanations[prefs.view];
+  const statusLabels={rest:"Danes prost dan",skipped:"Preskočeno · niz ostane",done:"Danes opravljeno","weekly-met":"Tedenski cilj dosežen",pending:"Danes še ni opravljeno"};
+  const names=["Pon","Tor","Sre","Čet","Pet","Sob","Ned"];
+  document.getElementById("quickActions").innerHTML=shown.length?shown.map(h=>{
+    let visual="";
+    if(prefs.view==="history")visual=`<div class="surface-history" role="img" aria-label="Zgodovina ${esc(h.name)}: ${esc(h.history.slice(-28).map(d=>d.date+': '+({done:'opravljeno',missed:'brez vnosa',skipped:'preskočeno',rest:'prosti dan'}[d.status])).join('; '))}">${h.history.slice(-28).map(d=>`<span aria-hidden="true" class="surface-day ${d.status}" title="${d.date}">${{done:"✓",missed:"·",skipped:"↶",rest:"–"}[d.status]}</span>`).join("")}</div>`;
+    if(prefs.view==="month")visual=renderHabitMonth(h.month);
+    if(prefs.view==="score")visual=`<div class="surface-number">${h.consistency===null?"—":h.consistency+"%"}<small>uspešnost · 30 dni</small></div>`;
+    if(prefs.view==="streak")visual=`<div class="surface-number">${h.streak}<small>trenutni niz</small></div>`;
+    if(prefs.view==="frequency")visual=`<div class="surface-frequency">${h.frequency.map((f,i)=>`<span><strong>${f.done}/${f.total}</strong><small>${names[i]}</small></span>`).join("")}</div>`;
+    if(prefs.view==="target")visual=`<label class="surface-target">${h.target?`${h.quantity} / ${h.target} ${esc(h.unit)}`:h.status==="done"?"Danes potrjeno":"Čaka tvojo potrditev"}<progress max="1" value="${h.progress}" aria-label="Napredek ${esc(h.name)}"></progress></label>`;
+    let action=h.actions.map(type=>{
+      if(type==="quantity")return `<form class="surface-quantity" data-surface-form="${esc(h.id)}" data-surface-date="${snapshot.date}"><label><span class="sr-only">Današnja količina za ${esc(h.name)}</span><input name="quantity" type="number" required min="0" max="1000000000" step="any" value="${h.quantity}" inputmode="decimal"></label><span>${esc(h.unit||"enot")}</span><button class="quick-action-btn" type="submit">Shrani</button></form>`;
+      const label={restore:"↶ Razveljavi preskok",complete:h.kind==="avoid"?"✓ Dan brez razvade":"＋ Opravljeno",clear:"↶ Razveljavi",start:"▶ Začni",pause:"Ⅱ Premor"}[type];
+      return `<button class="quick-action-btn" data-surface-action="${type}" data-surface-id="${esc(h.id)}" data-surface-date="${snapshot.date}" aria-label="${esc(label)}: ${esc(h.name)}">${label}</button>`;
     }).join("");
-    const action=!scheduled
-      ? `<button class="quick-action-btn" disabled aria-label="Danes ni na urniku">Prosti dan</button>`
-      : skipped
-        ? `<button class="quick-action-btn" data-fast-unskip="${esc(String(h.id))}">↶ Razveljavi</button>`
-      : weeklyMet&&!logged
-        ? `<button class="quick-action-btn" disabled aria-label="Tedenski cilj za ${esc(String(h.name||"navado"))} je dosežen">Cilj dosežen</button>`
-      : metric
-        ? `<button class="quick-action-btn" data-fast-metric="${esc(String(h.id))}" aria-label="Vnesi količino za ${esc(String(h.name||"navado"))}">Vnesi</button>`
-        : `<button class="quick-action-btn ${logged?"is-done":""}" data-fast-toggle="${esc(String(h.id))}" aria-pressed="${logged}" aria-label="${logged?"Odstrani današnji vnos za":"Označi kot opravljeno:"} ${esc(String(h.name||"navado"))}">${logged?"✓ Opravljeno":"＋ Označi"}</button>`;
-    return `<div class="quick-action" style="--quick-color:${esc(String(h.color||"var(--card2)"))}">
-      <span class="quick-action-icon" aria-hidden="true">${esc(String(h.icon||"🌱"))}</span>
-      <div class="quick-action-info"><div class="quick-action-name">${esc(String(h.name||"Navada"))}</div><div class="quick-action-meta">${meta}${reminderMeta}</div><div class="quick-week" role="img" aria-label="Zadnjih 7 dni: ${esc(weekLabel)}">${weekDots}</div></div>${action}
-    </div>`;
-  }).join("");
+    if(h.kind==="timer")action=`<span class="surface-clock"><span data-surface-clock="${esc(h.id)}" aria-label="Preostali čas za ${esc(h.name)}">${timerLabel(h.timer.remainingSeconds)}</span><small>preostalo</small></span>`+action;
+    const pinned=(prefs.pinnedIds||[]).includes(h.id);
+    return `<article class="surface-card" data-surface-card="${esc(h.id)}"><header><span class="surface-icon" aria-hidden="true">${habitGlyph(h.icon)}</span><div><h3>${esc(h.name)}</h3><p>${statusLabels[h.status]}</p></div></header>${visual}<div class="surface-actions">${action}</div><button class="quick-btn surface-pin" data-surface-pin="${esc(h.id)}" aria-pressed="${pinned}" aria-label="Izbor za kratek pregled: ${esc(h.name)}">${pinned?"★ V izboru":"☆ Dodaj v izbor"}</button></article>`;
+  }).join(""):`<p class="quick-empty" role="status">${snapshot.habits.length?(prefs.pinnedOnly?"Ni izbranih navad za te filtre. Klikni Prikaži vse in z zvezdico izberi do tri navade.":"Ni navad za izbrane filtre. Izberi drugo kategorijo ali stanje."):"Dodaj prvo navado z gumbom spodaj. Vse ostane shranjeno v tvojem brskalniku."}</p>`;
+  document.getElementById("surfaceAdd").classList.toggle("hidden",!prefs.focus&&snapshot.habits.length>0);
+}
+function applySurfaceAction(request){
+  const h=state.habits.find(h=>h.id===request.id);
+  if(request.date!==todayStr()){renderAll();showToast("Dan se je spremenil. Ponovi dejanje za današnji dan.");return false;}
+  const view=getTodaySurfaceSnapshot().habits.find(item=>item.id===request.id);
+  if(!h||!view||!view.actions.includes(request.type))return false;
+  if(["start","pause"].includes(request.type))return runTimerAction(h.id,request.type);
+  if(request.type==="restore")setSkipped(h.id,todayStr(),false);
+  else{
+    const value=Number(request.value);
+    if(request.type==="quantity"&&(request.value===""||!Number.isFinite(value)||value<0||value>MAX_METRIC)){showToast("Vnesi količino med 0 in 1.000.000.000.","error");return false;}
+    state.logs[h.id]=state.logs[h.id]||{};
+    if(request.type==="clear")delete state.logs[h.id][todayStr()];
+    else state.logs[h.id][todayStr()]=request.type==="quantity"?value:true;
+  }
+  save();renderAll();if(allDueHabitsDone())celebrate();return true;
 }
 
 /* ================= RENDER: TODAY ================= */
 function renderToday(){
   const allHabits=state.habits,archivedHabits=allHabits.filter(h=>h.archived),habits=allHabits.filter(h=>!h.archived);
+  document.body.classList.toggle("first-visit",allHabits.length===0);
+  document.body.classList.toggle("no-active-habits",habits.length===0);
   renderQuickActions(habits);
   const list=document.getElementById("habitList");
   const controls=document.getElementById("habitControls"),searchInput=document.getElementById("habitSearch"),sortInput=document.getElementById("habitSort"),categoryInput=document.getElementById("habitCategoryFilter");
   controls.classList.toggle("hidden",!habits.length);
   document.getElementById("emptyState").classList.toggle("hidden",habits.length>0);
-  document.getElementById("emptyStateTitle").textContent=archivedHabits.length?"Vse tvoje navade so v arhivu":"Še nimaš nobene navade";
+  document.getElementById("emptyStateTitle").textContent=archivedHabits.length?"Vse tvoje navade so v arhivu":"Začni z eno majhno navado";
   document.getElementById("emptyStateDescription").textContent=archivedHabits.length?"Obnovi navado iz arhiva ali dodaj novo. Shranjena zgodovina ostane na voljo.":"Dodaj prvo navado in začni graditi svojo verigo. Že 2 minuti na dan štejejo!";
+  document.getElementById("onboardingAdd").textContent=archivedHabits.length?"＋ Dodaj novo navado":"＋ Dodaj prvo navado";
   const archivedPanel=document.getElementById("archivedPanel");
   archivedPanel.classList.toggle("hidden",!archivedHabits.length);
   document.getElementById("archivedSummary").textContent=`🗃️ Arhiv navad (${archivedHabits.length})`;
@@ -1397,7 +1530,7 @@ document.addEventListener("keydown",event=>{
   }
 });
 
-function renderAll(){ renderToday(); renderCalendar(); renderStats(); if(detailHabitId)renderHabitDetail(); }
+function renderAll(){ renderPomodoro(); renderToday(); renderCalendar(); renderStats(); if(detailHabitId)renderHabitDetail(); }
 
 /* ================= ACTIONS ================= */
 document.getElementById("habitSearch").addEventListener("input",event=>{
@@ -1429,31 +1562,38 @@ document.getElementById("habitTemplates").addEventListener("click",event=>{
   save();renderAll();
   showToast(`${template.name}: dodane so ${additions.length} navade. Zdaj jih lahko prilagodiš.`,"success",5000);
 });
-document.getElementById("quickActions").addEventListener("click",e=>{
-  const unskip=e.target.closest("[data-fast-unskip]");
-  if(unskip){setSkipped(unskip.dataset.fastUnskip,todayStr(),false);save();renderAll();return;}
-  const toggle=e.target.closest("[data-fast-toggle]");
-  if(toggle){
-    const id=toggle.dataset.fastToggle;
-    state.logs[id]=state.logs[id]||{};
-    if(isSkipped(id,todayStr())){setSkipped(id,todayStr(),false);state.logs[id][todayStr()]=true;}
-    else if(state.logs[id][todayStr()])delete state.logs[id][todayStr()];
-    else state.logs[id][todayStr()]=true;
-    save();renderAll();
-    if(allDueHabitsDone())celebrate();
-    return;
-  }
-  const metric=e.target.closest("[data-fast-metric]");
-  if(metric){
-    const todayTab=document.querySelector('.tab[data-view="today"]');
-    if(todayTab && !todayTab.classList.contains("active")) todayTab.click();
-    requestAnimationFrame(()=>{
-      const card=Array.from(document.querySelectorAll("#habitList .habit")).find(el=>el.querySelector("[data-value-input]")?.dataset.valueInput===metric.dataset.fastMetric);
-      const input=card?.querySelector("[data-value-input]");
-      if(input){card.scrollIntoView({behavior:"smooth",block:"center"});input.focus();}
-    });
-  }
+function toggleSurfacePin(id){
+  if(!state.habits.some(h=>h.id===id&&!h.archived))return false;
+  const ids=(state.surfacePrefs.pinnedIds||[]).filter(key=>state.habits.some(h=>h.id===key&&!h.archived));
+  if(!ids.includes(id)&&ids.length>=3){showToast("Za kratek pregled izberi največ tri navade. Najprej odstrani eno iz izbora.");return false;}
+  state.surfacePrefs.pinnedIds=ids.includes(id)?ids.filter(key=>key!==id):[...ids,id];save(false);renderQuickActions();return true;
+}
+document.getElementById("surfacePinned").addEventListener("click",()=>{
+  state.surfacePrefs.pinnedOnly=!state.surfacePrefs.pinnedOnly;save(false);renderQuickActions();
 });
+document.getElementById("quickActions").addEventListener("click",e=>{
+  const pin=e.target.closest("[data-surface-pin]");
+  if(pin){const id=pin.dataset.surfacePin;toggleSurfacePin(id);(Array.from(document.querySelectorAll("[data-surface-pin]")).find(b=>b.dataset.surfacePin===id)||document.getElementById("surfacePinned")).focus({preventScroll:true});return;}
+
+  const b=e.target.closest("[data-surface-action]");if(!b)return;
+  const id=b.dataset.surfaceId;
+  applySurfaceAction({id,date:b.dataset.surfaceDate,type:b.dataset.surfaceAction});
+  const next=Array.from(document.querySelectorAll("[data-surface-card]")).find(c=>c.dataset.surfaceCard===id)?.querySelector("button,input");
+  (next||document.getElementById("surfaceStatus")).focus({preventScroll:true});
+});
+document.getElementById("quickActions").addEventListener("submit",e=>{
+  const form=e.target.closest("[data-surface-form]");if(!form)return;e.preventDefault();
+  const id=form.dataset.surfaceForm;
+  const ok=applySurfaceAction({id,date:form.dataset.surfaceDate,type:"quantity",value:form.elements.quantity.value});
+  if(ok)(Array.from(document.querySelectorAll("[data-surface-form]")).find(f=>f.dataset.surfaceForm===id)?.elements.quantity||document.getElementById("surfaceStatus")).focus({preventScroll:true});
+});
+for(const id of ["surfaceCategory","surfaceStatus","surfaceView"])document.getElementById(id).addEventListener("change",()=>{
+  state.surfacePrefs={...state.surfacePrefs,category:document.getElementById("surfaceCategory").value,status:document.getElementById("surfaceStatus").value,view:document.getElementById("surfaceView").value};save();renderQuickActions();
+});
+document.getElementById("surfaceFocus").addEventListener("click",()=>{state.surfacePrefs={...state.surfacePrefs,focus:!state.surfacePrefs?.focus};save();renderQuickActions();});
+document.getElementById("onboardingAdd").addEventListener("click",()=>openModal(null));
+document.getElementById("onboardingImport").addEventListener("click",()=>document.getElementById("importFile").click());
+document.getElementById("surfaceAdd").addEventListener("click",()=>openModal(null));
 document.getElementById("habitList").addEventListener("click",e=>{
   const clearSearch=e.target.closest("[data-clear-search]");
   if(clearSearch){habitSearchQuery="";habitCategoryFilter="";document.getElementById("habitSearch").value="";document.getElementById("habitCategoryFilter").value="";renderToday();document.getElementById("habitSearch").focus();return;}
@@ -1618,7 +1758,8 @@ function closeModal(){
   document.querySelector(".wrap").inert=false;document.getElementById("addBtn").inert=false;document.body.style.overflow="";
   overlay.classList.remove("open");
   overlay.setAttribute("aria-hidden","true");
-  if(modalReturnFocus&&modalReturnFocus.isConnected)modalReturnFocus.focus();
+  if(modalReturnFocus&&modalReturnFocus.isConnected&&!modalReturnFocus.closest(".hidden"))modalReturnFocus.focus();
+  else document.getElementById(state.surfacePrefs.focus?"surfaceAdd":"addBtn").focus();
   modalReturnFocus=null;
 }
 document.getElementById("addBtn").addEventListener("click",()=>openModal(null));
@@ -1732,31 +1873,36 @@ function buildActivityCsv(sourceState=state){
   }
   return "\uFEFF"+rows.map(row=>row.map(quote).join(";")).join("\r\n")+"\r\n";
 }
-document.getElementById("csvExportBtn").addEventListener("click",()=>{
-  try{
-    const blob=new Blob([buildActivityCsv()],{type:"text/csv;charset=utf-8"});
-    const url=URL.createObjectURL(blob),link=document.createElement("a");
-    link.href=url;link.download=`habitflow-dejavnosti-${todayStr()}.csv`;link.click();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
-    showToast("Izvoz dejavnosti CSV je pripravljen za prenos.","success");
-  }catch(error){
-    console.error("HabitFlow CSV izvoza ni mogel ustvariti:",error);
-    showToast("Izvoz CSV ni uspel. Poskusi znova.","error",8000);
+function isNativeAndroid(){
+  return !!(window.Capacitor?.isNativePlatform?.()&&window.Capacitor?.getPlatform?.()==="android");
+}
+let nativeFilesPlugin;
+async function exportDocument(blob,filename){
+  if(isNativeAndroid()){
+    if(blob.size>10*1024*1024)throw new Error("Izvoz v Androidu je omejen na 10 MB.");
+    if(!window.Capacitor.isPluginAvailable?.("HabitFiles"))throw new Error("Androidov modul za izvoz ni na voljo. Uporabi popolno različico aplikacije.");
+    const base64=await new Promise((resolve,reject)=>{
+      const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=()=>reject(new Error("Branje izvoza ni uspelo."));reader.readAsDataURL(blob);
+    });
+    nativeFilesPlugin=nativeFilesPlugin||window.Capacitor.registerPlugin("HabitFiles");
+    const result=await nativeFilesPlugin.saveDocument({filename,mime:blob.type.split(";")[0],base64});
+    showToast(result.cancelled?"Izvoz je preklican.":"Datoteka je shranjena.",result.cancelled?"info":"success");
+    return !result.cancelled;
   }
+  const url=URL.createObjectURL(blob),link=document.createElement("a");
+  link.href=url;link.download=filename;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  showToast("Datoteka je pripravljena za prenos.","success");return true;
+}
+document.getElementById("csvExportBtn").addEventListener("click",async()=>{
+  try{await exportDocument(new Blob([buildActivityCsv()],{type:"text/csv;charset=utf-8"}),`habitflow-dejavnosti-${todayStr()}.csv`);}
+  catch(error){showToast(error.message||"Izvoz CSV ni uspel. Poskusi znova.","error",8000);}
 });
-document.getElementById("exportBtn").addEventListener("click",()=>{
+document.getElementById("exportBtn").addEventListener("click",async()=>{
   flushReflectionSave();
   try{
-    const backup={...state,backupFormat:"habitflow",backupVersion:1,exportedAt:new Date().toISOString()};
-    const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
-    const url=URL.createObjectURL(blob),link=document.createElement("a");
-    link.href=url;link.download=`habitflow-varnostna-kopija-${todayStr()}.json`;link.click();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
-    showToast("Varnostna kopija je pripravljena za prenos.","success");
-  }catch(error){
-    console.error("HabitFlow izvoza ni mogel ustvariti:",error);
-    showToast("Izvoz ni uspel. Poskusi znova ali preveri prostor v brskalniku.","error",8000);
-  }
+    const backup={...state,pomodoro:portablePomodoro(),backupFormat:"habitflow",backupVersion:1,exportedAt:new Date().toISOString()};
+    await exportDocument(new Blob([JSON.stringify(backup,null,2)],{type:"application/json"}),`habitflow-varnostna-kopija-${todayStr()}.json`);
+  }catch(error){showToast(error.message||"Izvoz ni uspel. Poskusi znova.","error",8000);}
 });
 document.getElementById("importBtn").addEventListener("click",()=>document.getElementById("importFile").click());
 document.getElementById("shareBtn").addEventListener("click",()=>{
@@ -1791,7 +1937,7 @@ function closeImportReview(){
 }
 function mergeBackupData(current,incoming){
   const merged={
-    viewMode:current.viewMode,accentTheme:current.accentTheme,timers:current.timers,completedAt:Object.create(null),
+    pomodoro:current.pomodoro,surfacePrefs:current.surfacePrefs,viewMode:current.viewMode,accentTheme:current.accentTheme,timers:current.timers,completedAt:Object.create(null),
     habits:current.habits.map(h=>({...h,weekdays:[...(h.weekdays||[])]})),
     logs:Object.create(null),notes:Object.create(null),skips:Object.create(null),
     reflections:Object.assign(Object.create(null),incoming.reflections||{},current.reflections||{}),
@@ -1865,7 +2011,7 @@ document.getElementById("importFile").addEventListener("change",event=>{
     if(!parsed||typeof parsed!=="object"||!Array.isArray(parsed.habits)){showToast("Neveljavna datoteka HabitFlow.","error",7000);event.target.value="";return;}
     if(parsed.backupFormat&&parsed.backupFormat!=="habitflow"){showToast("Ta datoteka ni varnostna kopija HabitFlowa.","error",7000);event.target.value="";return;}
     if(Number(parsed.backupVersion)>1){showToast("Ta varnostna kopija je iz novejše različice aplikacije.","error",7000);event.target.value="";return;}
-    const data=normalizeState(parsed);data.sourceCount=parsed.habits.length;
+    const data=normalizeState(parsed);if(data.pomodoro.status==="running"){data.pomodoro.remainingMs=pomodoroRemaining(data.pomodoro);data.pomodoro.status=data.pomodoro.remainingMs?"paused":"complete";data.pomodoro.deadline=0;}data.sourceCount=parsed.habits.length;
     const removed=Math.max(0,parsed.habits.length-data.habits.length);
     showImportReview(data,removed);
   }catch(error){showToast("Datoteke ni bilo mogoče uvoziti. Preveri, da je JSON veljaven.","error",7000);event.target.value="";}};
@@ -1877,6 +2023,64 @@ document.getElementById("resetBtn").addEventListener("click",()=>{
     flushReflectionSave();
     state=normalizeState({theme:state.theme});save();renderAll();renderReminder();
   }
+});
+
+/* Standalone focus sessions never write habit logs or award completion. */
+function normalizePomodoro(raw){
+  const p=raw&&typeof raw==="object"?raw:{};
+  const workMinutes=p.workMinutes===50?50:25,breakMinutes=workMinutes===50?10:5;
+  const phase=p.phase==="break"?"break":"work",duration=(phase==="work"?workMinutes:breakMinutes)*60000;
+  const status=["idle","running","paused","complete"].includes(p.status)?p.status:"idle";
+  const remainingMs=Number.isFinite(p.remainingMs)?Math.max(0,Math.min(duration,p.remainingMs)):duration;
+  const deadline=Number.isFinite(p.deadline)&&p.deadline>0&&p.deadline<=Date.now()+duration?p.deadline:0;
+  return {workMinutes,phase,status:status==="running"&&!deadline?"paused":status,remainingMs:status==="complete"?0:status==="idle"?duration:remainingMs,deadline:status==="running"?deadline:0};
+}
+function pomodoroRemaining(p=state.pomodoro,now=Date.now()){
+  const duration=(p.phase==="work"?p.workMinutes:p.workMinutes===50?10:5)*60000;
+  return Math.max(0,Math.min(duration,p.status==="running"?p.deadline-now:p.remainingMs));
+}
+function portablePomodoro(){
+  const p={...state.pomodoro,remainingMs:pomodoroRemaining(),deadline:0};
+  if(p.status==="running")p.status=p.remainingMs?"paused":"complete";
+  return p;
+}
+function renderPomodoro(){
+  const p=state.pomodoro,remaining=pomodoroRemaining();
+  document.getElementById("pomoClock").textContent=timerLabel(Math.ceil(remaining/1000));
+  document.getElementById("pomoPhase").textContent=p.phase==="work"?"Delo":"Odmor";
+  const status=p.status==="complete"?(p.phase==="work"?"Delo je zaključeno. Pripravi odmor, ko boš pripravljen.":"Odmor je zaključen. Pripravi naslednjo delovno sejo."):p.status==="running"?"Seja teče.":p.status==="paused"?"Seja je začasno ustavljena.":"Pripravljeno. Začni, ko ti ustreza.";
+  const live=document.getElementById("pomoStatus");if(live.textContent!==status)live.textContent=status;
+  const toggle=document.getElementById("pomoToggle");toggle.textContent=p.status==="running"?"Premor":p.status==="paused"?"Nadaljuj":p.phase==="work"?"Začni delo":"Začni odmor";toggle.disabled=p.status==="complete";
+  const next=document.getElementById("pomoNext");next.hidden=p.status!=="complete";next.textContent=p.phase==="work"?"Pripravi odmor":"Pripravi delo";
+  const preset=document.getElementById("pomoPreset");preset.value=String(p.workMinutes);preset.disabled=p.status!=="idle";
+}
+function tickPomodoro(){
+  const p=state.pomodoro;
+  if(p.status==="running"&&pomodoroRemaining()===0){p.status="complete";p.remainingMs=0;p.deadline=0;save(false);}
+  renderPomodoro();
+}
+function pomodoroAction(action){
+  tickPomodoro();const p=state.pomodoro;
+  if(action==="toggle"){
+    if(p.status==="complete")return false;
+    if(p.status==="running"){p.remainingMs=pomodoroRemaining();p.deadline=0;p.status="paused";}
+    else {p.deadline=Date.now()+p.remainingMs;p.status="running";}
+  }else if(action==="next"){
+    if(p.status!=="complete")return false;
+    state.pomodoro=normalizePomodoro({workMinutes:p.workMinutes,phase:p.phase==="work"?"break":"work"});
+  }else if(action==="reset")state.pomodoro=normalizePomodoro({workMinutes:p.workMinutes});
+  else return false;
+  save(false);renderPomodoro();return true;
+}
+document.getElementById("pomoToggle").addEventListener("click",()=>pomodoroAction("toggle"));
+document.getElementById("pomoNext").addEventListener("click",()=>{pomodoroAction("next");document.getElementById("pomoToggle").focus();});
+document.getElementById("pomoReset").addEventListener("click",()=>{
+  if(state.pomodoro.status!=="idle"&&!confirm("Ponastavim fokusno sejo? Preostali čas te seje bo izgubljen; navade ostanejo nespremenjene."))return;
+  pomodoroAction("reset");
+});
+document.getElementById("pomoPreset").addEventListener("change",e=>{
+  if(state.pomodoro.status!=="idle"){renderPomodoro();return;}
+  state.pomodoro=normalizePomodoro({workMinutes:Number(e.target.value),phase:state.pomodoro.phase});save(false);renderPomodoro();
 });
 
 /* ================= REMINDERS ================= */
@@ -2032,22 +2236,29 @@ const viewControls=document.createElement("div");viewControls.className="habit-c
 viewControls.innerHTML='<label class="habit-control">Pogled<select id="layoutChoice"><option value="list">☰ Seznam</option><option value="rings">◉ Krogi napredka</option></select></label><label class="habit-control">Ozadje<select id="accentChoice"><option value="default">Klasično</option><option value="aurora">Aurora</option></select></label>';
 document.getElementById("habitControls").before(viewControls);
 viewControls.addEventListener("change",()=>{state.viewMode=document.getElementById("layoutChoice").value;state.accentTheme=document.getElementById("accentChoice").value;save();applyViewPreferences();});
-document.getElementById("habitList").addEventListener("click",e=>{
-  const action=e.target.closest("[data-timer-action]"),reset=e.target.closest("[data-timer-reset]");if(!action&&!reset)return;
-  const id=action?.dataset.timerAction||reset.dataset.timerReset,h=state.habits.find(x=>x.id===id);if(!h)return;
-  state.timers=state.timers||{};
-  let t=state.timers[id];
-  if(reset){delete state.timers[id];save();renderAll();showToast("Ura ponastavljena. Že shranjeni napredek ostane.");return;}
-  if(t?.start){settleTimer(id);save();renderAll();return;}
+function runTimerAction(id,action){
+  const h=state.habits.find(x=>x.id===id);
+  if(!h||h.archived||h.kind!=="timer"||!isDueToday(h)||isSkipped(id,todayStr()))return false;
+  state.timers=state.timers||{};let t=state.timers[id];
+  if(action==="reset"){delete state.timers[id];save();renderAll();showToast("Ura ponastavljena. Že shranjeni napredek ostane.");return true;}
+  if(action==="pause"){if(!t?.start)return false;settleTimer(id);save();renderAll();return true;}
+  if(action!=="start"||t?.start)return false;
   if(t&&t.date!==todayStr()){settleTimer(id);t=null;}
   if(!t)t=state.timers[id]={date:todayStr(),seconds:0,start:0};
   const logged=state.logs[id]?.[todayStr()];
   t.seconds=Math.max(t.seconds,logged===true?h.metricTarget*60:(Number(logged)||0)*60);
-  if(t.seconds>=h.metricTarget*60){showToast("Današnji časovni cilj je že dosežen.");return;}
-  t.start=Date.now();save();renderAll();
+  if(t.seconds>=h.metricTarget*60){showToast("Današnji časovni cilj je že dosežen.");return false;}
+  t.start=Date.now();save();renderAll();return true;
+}
+document.getElementById("habitList").addEventListener("click",e=>{
+  const action=e.target.closest("[data-timer-action]"),reset=e.target.closest("[data-timer-reset]");if(!action&&!reset)return;
+  const id=action?.dataset.timerAction||reset.dataset.timerReset;
+  runTimerAction(id,reset?"reset":state.timers?.[id]?.start?"pause":"start");
 });
 function tickTimers(){
-  let changed=false;
+  tickPomodoro();
+  const dateChanged=surfaceDate!==todayStr();surfaceDate=todayStr();
+  let changed=dateChanged;
   for(const h of state.habits){
     const t=state.timers?.[h.id];if(!t?.start)continue;
     if(h.archived||h.kind!=="timer"){t.start=0;changed=true;continue;}
@@ -2056,12 +2267,19 @@ function tickTimers(){
     }
   }
   if(changed){save();renderAll();}
+  document.querySelectorAll("[data-surface-clock]").forEach(out=>{
+    const h=state.habits.find(x=>x.id===out.dataset.surfaceClock),t=state.timers?.[h?.id];
+    const elapsed=t?.date===todayStr()?timerSeconds(t):0;
+    const value=state.logs[h?.id]?.[todayStr()],recorded=value===true?(h?.metricTarget||0):Number(value)||0;
+    if(h)out.textContent=timerLabel(Math.max(0,h.metricTarget*60-Math.max(elapsed,recorded*60)));
+  });
   document.querySelectorAll("[data-timer-output]").forEach(out=>{
     const id=out.dataset.timerOutput,h=state.habits.find(x=>x.id===id),t=state.timers?.[id];
     out.textContent=timerLabel(timerSeconds(t));
     if(h&&t?.start){const ratio=Math.min(1,timerSeconds(t)/(h.metricTarget*60)),icon=out.closest(".habit").querySelector(".habit-icon");icon.style.setProperty("--progress",`${ratio*360}deg`);icon.setAttribute("aria-label",`${h.name}: ${Math.round(ratio*100)} %`);}
   });
 }
+let surfaceDate=todayStr();
 setInterval(tickTimers,1000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)tickTimers();});
 
@@ -2182,41 +2400,147 @@ document.getElementById("shareStats").addEventListener("click",()=>{
   ctx.font="bold 96px sans-serif";ctx.fillText(`${lastInsight.percent}%`,70,340);ctx.fillText(String(lastInsight.done),650,340);
   ctx.font="26px sans-serif";ctx.fillText("opravljenih načrtovanih dni",70,395);ctx.fillText("opravljenih dni navad",650,395);
   ctx.fillStyle="#a6b4d2";ctx.font="22px sans-serif";ctx.fillText("Majhni koraki. Trajne navade.",70,545);
-  c.toBlob(blob=>{if(!blob){showToast("Izvoz slike ni uspel.","error");return;}const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="habitflow-napredek.png";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+  c.toBlob(async blob=>{if(!blob){showToast("Izvoz slike ni uspel.","error");return;}try{await exportDocument(blob,"habitflow-napredek.png");}catch(error){showToast(error.message||"Izvoz slike ni uspel.","error");}});
 });
 
 /* ================= INIT ================= */
 applyTheme();
+tickPomodoro();
 renderAll();
 renderReminder();
 setInterval(checkReminder,30000);
 
-/* ================= INSTALLABLE APP / OFFLINE ================= */
-let installPrompt=null;
+/* Installation is a browser capability, never a simulated native integration. */
+let installPrompt=null,installReturnFocus=null,offlineShellReady=false;
 const installBtn=document.getElementById("installBtn");
-window.addEventListener("beforeinstallprompt",e=>{
-  e.preventDefault(); installPrompt=e; installBtn.title="Namesti HabitFlow";
-});
-window.addEventListener("appinstalled",()=>{
-  installPrompt=null; installBtn.textContent="✅"; installBtn.title="HabitFlow je nameščen";
-});
-installBtn.addEventListener("click",async()=>{
-  if(installPrompt){
-    installPrompt.prompt();
-    await installPrompt.userChoice;
-    installPrompt=null;
-    return;
-  }
-  const standalone=window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
-  if(standalone){alert("HabitFlow je že nameščen na tej napravi. ✅");return;}
-  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
-  alert(ios
-    ? "Za namestitev v Safariju tapni Deli in izberi ‘Dodaj na začetni zaslon’."
-    : "V meniju brskalnika izberi ‘Namesti aplikacijo’ ali ‘Dodaj na začetni zaslon’. Po prvem obisku bo HabitFlow na voljo tudi brez povezave.");
-});
-if("serviceWorker" in navigator){
-  window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(err=>console.warn("Namestitev offline podpore ni uspela:",err)));
+function suggestedPlatform(){
+  const ua=navigator.userAgent;
+  return /iphone|ipad|ipod/i.test(ua)||(/Mac/i.test(navigator.platform)&&navigator.maxTouchPoints>1)?"ios":/android/i.test(ua)?"android":/windows/i.test(ua)?"windows":"other";
 }
+function updatePlatformStatus(){
+  const native=isNativeAndroid();
+  const installed=native||window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+  document.getElementById("connectionStatus").textContent=navigator.onLine===false?"Brez povezave":"Povezava je na voljo";
+  document.getElementById("offlineStatus").textContent=native?"Datoteke aplikacije so vključene v Androidov paket. Omrežje za beleženje ni potrebno.":offlineShellReady?"Aplikacija je pripravljena za uporabo brez povezave.":"Za pripravo uporabe brez povezave odpri aplikacijo z internetno povezavo.";
+  document.getElementById("installStatus").textContent=native?"Odprto v Androidovi aplikaciji HabitFlow. Ponovna namestitev prek brskalnika ni potrebna.":installed?"Odprto kot nameščena aplikacija.":"Namestitev ni obvezna. Podatki ostanejo v tem brskalniku.";
+  document.getElementById("nativeInstall").classList.toggle("hidden",!installPrompt||installed);
+  document.getElementById("installPlatform").closest(".field").classList.toggle("hidden",native);
+  document.getElementById("installSteps").classList.toggle("hidden",native);
+}
+function renderInstallHelp(){
+  const platform=document.getElementById("installPlatform").value;
+  const tips={
+    ios:["Odpri HabitFlow v Safariju.","Odpri meni Deli in izberi Dodaj na začetni zaslon (ime možnosti je odvisno od različice sistema).","Potrdi dodajanje. Če je prikazana možnost Odpri kot spletno aplikacijo, jo vključi."],
+    android:["Odpri HabitFlow v Chromu ali drugem brskalniku, ki podpira namestitev PWA.","V meniju izberi Namesti aplikacijo oziroma Dodaj na začetni zaslon.","Potrdi in aplikacijo odpri z nove ikone."],
+    windows:["Odpri HabitFlow v Microsoft Edge ali Google Chrome.","Klikni ikono za namestitev ob naslovni vrstici ali poišči možnost Namesti to spletno mesto kot aplikacijo v meniju brskalnika.","Po namestitvi jo lahko pripneš v Start ali opravilno vrstico."],
+    other:["Uporabi brskalnik, ki podpira namestitev spletnih aplikacij.","Poišči možnost Namesti aplikacijo v meniju ali naslovni vrstici. Če je ni, lahko HabitFlow uporabljaš kot običajno spletno stran."]
+  };
+  document.getElementById("installSteps").innerHTML=tips[platform].map(text=>`<li>${text}</li>`).join("");updatePlatformStatus();
+}
+function openInstallHelp(){
+  installReturnFocus=document.activeElement;
+  document.getElementById("installPlatform").value=suggestedPlatform();renderInstallHelp();
+  const panel=document.getElementById("installOverlay");panel.classList.add("open");panel.setAttribute("aria-hidden","false");
+  document.querySelector(".wrap").inert=true;document.getElementById("addBtn").inert=true;document.body.style.overflow="hidden";
+  document.getElementById("installClose").focus();
+}
+function closeInstallHelp(){
+  const panel=document.getElementById("installOverlay");panel.classList.remove("open");panel.setAttribute("aria-hidden","true");
+  document.querySelector(".wrap").inert=false;document.getElementById("addBtn").inert=false;document.body.style.overflow="";
+  if(installReturnFocus?.isConnected)installReturnFocus.focus();
+}
+installBtn.addEventListener("click",openInstallHelp);
+document.getElementById("installClose").addEventListener("click",closeInstallHelp);
+document.getElementById("installPlatform").addEventListener("change",renderInstallHelp);
+document.getElementById("installOverlay").addEventListener("click",e=>{if(e.target.id==="installOverlay")closeInstallHelp();});
+document.getElementById("installOverlay").addEventListener("keydown",e=>{
+  if(e.key==="Escape"){closeInstallHelp();return;}
+  if(e.key!=="Tab")return;
+  const items=Array.from(e.currentTarget.querySelectorAll('button,select,a[href]')).filter(el=>!el.disabled&&!el.closest('.hidden'));
+  const first=items[0],last=items[items.length-1];
+  if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+  else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+});
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;updatePlatformStatus();});
+window.addEventListener("appinstalled",()=>{installPrompt=null;updatePlatformStatus();showToast("HabitFlow je nameščen.","success");});
+document.getElementById("nativeInstall").addEventListener("click",async()=>{
+  const prompt=installPrompt;if(!prompt)return;installPrompt=null;updatePlatformStatus();
+  try{await prompt.prompt();const result=await prompt.userChoice;
+    document.getElementById("installStatus").textContent=result.outcome==="accepted"?"Namestitev je potrjena. Dokončaj jo v brskalniku.":"Namestitev je preklicana. Aplikacijo lahko uporabljaš tudi brez nje.";
+  }catch{document.getElementById("installStatus").textContent="Namestitev ni uspela. Uporabi spodnja navodila brskalnika.";}
+});
+window.addEventListener("online",updatePlatformStatus);window.addEventListener("offline",updatePlatformStatus);
+updatePlatformStatus();
+let updateRegistration=null,updateWorker=null,dismissedUpdateWorker=null,updateReloadRequested=false,updateReloaded=false;
+function offerAppUpdate(worker){
+  if(!worker||worker===dismissedUpdateWorker)return;
+  updateWorker=worker;
+  document.getElementById("updateNotice").classList.remove("hidden");
+}
+function watchAppUpdates(registration){
+  updateRegistration=registration;
+  if(registration.waiting)offerAppUpdate(registration.waiting);
+  registration.addEventListener("updatefound",()=>{
+    const worker=registration.installing;if(!worker)return;
+    worker.addEventListener("statechange",()=>{
+      if(worker.state==="installed"&&navigator.serviceWorker.controller)offerAppUpdate(registration.waiting||worker);
+    });
+  });
+}
+document.getElementById("dismissUpdate").addEventListener("click",()=>{
+  dismissedUpdateWorker=updateWorker;document.getElementById("updateNotice").classList.add("hidden");
+  document.getElementById("installBtn").focus();
+});
+document.getElementById("applyUpdate").addEventListener("click",()=>{
+  if(updateReloadRequested)return;
+  if(!confirm("Posodobim aplikacijo? Stran se bo znova naložila. Neshranjeni vnosi v urejevalniku bodo izgubljeni; shranjene navade in časovniki ostanejo."))return;
+  flushReflectionSave();updateReloadRequested=true;
+  const worker=updateRegistration?.waiting;
+  if(worker){
+    document.getElementById("applyUpdate").disabled=true;
+    document.getElementById("updateMessage").textContent="Posodabljanje …";
+    worker.postMessage({type:"ACTIVATE_UPDATE"});
+    setTimeout(()=>{
+      if(updateReloaded)return;
+      updateReloadRequested=false;document.getElementById("applyUpdate").disabled=false;
+      document.getElementById("updateMessage").textContent="Posodobitev še ni potrjena. Poskusi znova, ko boš pripravljen.";
+    },10000);
+  }else{updateReloaded=true;location.reload();}
+});
+if("serviceWorker" in navigator&&!isNativeAndroid()){
+  let hadController=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{
+    if(updateReloadRequested&&!updateReloaded){updateReloaded=true;location.reload();}
+    else if(hadController)offerAppUpdate(navigator.serviceWorker.controller);
+    hadController=true;
+  });
+  window.addEventListener("load",async()=>{
+    try{
+      const registration=await navigator.serviceWorker.register("/sw.js",{updateViaCache:"none"});watchAppUpdates(registration);
+      await navigator.serviceWorker.ready;
+      offlineShellReady=!!(await caches.match('/'));updatePlatformStatus();
+    }catch{offlineShellReady=false;updatePlatformStatus();}
+  });
+  document.addEventListener("visibilitychange",()=>{
+    if(!document.hidden&&navigator.onLine)updateRegistration?.update().catch(()=>{});
+  });
+}
+
+function applyLaunchShortcut(){
+  const params=new URLSearchParams(location.search),view=params.get("view");
+  if(view==="pomodoro"){
+    state.surfacePrefs.focus=true;renderQuickActions();save(false);
+    const panel=document.getElementById("pomodoroPanel");panel.open=true;
+    panel.querySelector("summary").focus();panel.scrollIntoView({block:"start"});return;
+  }
+  if(["today","calendar","stats"].includes(view)){
+    state.surfacePrefs.focus=view==="today"&&params.get("focus")==="1";
+    if(view==="today"){state.surfacePrefs.category="";state.surfacePrefs.status="all";state.surfacePrefs.view="tasks";}
+    selectTab(document.querySelector(`.tab[data-view="${view}"]`));renderQuickActions();save(false);
+  }
+}
+applyLaunchShortcut();
+
 </script>
 </body>
 </html>
