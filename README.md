@@ -14,7 +14,8 @@ HabitFlow is a Slovenian-language, offline-capable habit tracker PWA. It stores 
 
 ## Run locally
 
-Requires Node.js; the project has no third-party runtime dependencies.
+Requires Node.js 22.13+ (for the test tooling); the app has no third-party runtime dependencies.
+Run `npm ci` before running tests.
 
 ```sh
 npm run build
@@ -45,3 +46,82 @@ For a static hosting provider, use:
 ## Privacy and credentials
 
 HabitFlow does not currently require a backend or API credentials. Do not commit API keys, database passwords, `.env` files, or access tokens.
+
+
+## Mobile views and habit types
+
+The existing list is retained. Select **Krogi napredka** for a two-column ring view,
+or **Aurora** for a gradient background. Preferences are local and included in JSON backups.
+Icons on habit cards use an inline SVG set, without external assets.
+
+The habit editor includes a searchable catalog, a preview, and four explicit types:
+check, quantity, timer, and avoidance. Avoidance requires manual confirmation of a
+successful day; it never marks an untouched day successful automatically.
+Timer goals are in minutes (up to 1440). Start/pause/resume persists locally, including
+across reloads. Elapsed time uses wall-clock timestamps, stops at the goal or local
+midnight, and is reconciled when the app is active again. Pausing stores duration;
+resetting the clock does not erase previously recorded progress. There is no alarm
+while the app is closed. Manual duration entries remain available.
+Changing habit type preserves raw history but can change its interpretation; the editor warns before this change.
+
+## Expanded insights
+
+Choose 7, 30, 90, 365 days, or all time (bounded to 100 years), and filter by habit.
+The new graphs show daily completion percentage, weekday completion rates, and
+completion hours. Rest/skipped days and days before creation are excluded.
+For flexible weekly goals, these graphs describe daily activity, not weekly-goal
+attainment. Existing streak and weekly-goal calculations are unchanged.
+Completion hours are collected for new same-day confirmations only; old data and
+backdated entries do not receive invented timestamps. Timer completion time is the
+time the app detects the reached goal. Download a PNG summary using the button in
+Statistics; this does not publish or send it anywhere.
+
+HealthKit/Apple Health, cloud sync, native widgets, and closed-app notifications
+are not implemented. Health-related catalog entries use manual recording.
+
+## Source and regression checks
+
+`index.html` is the canonical source. `build.js` now copies it directly into `dist/`,
+so edits cannot be lost by publishing the older compressed `index.part*` snapshots.
+Those legacy snapshots are retained but no longer used by the build.
+Tests cover existing archive/CSV behavior and new DOM interactions, data migration,
+timer persistence/midnight boundaries, and statistics. DOM tests use jsdom; canvas
+is stubbed, so they do not verify visual layout, actual PNG rendering, or native PWA behavior.
+
+
+## Real-browser tests
+
+```sh
+npm ci
+npm run test:all
+```
+
+- `npm test`: unit and jsdom regression tests.
+- `npm run test:browser`: rebuilds the app, serves it on an ephemeral loopback port,
+  and exercises the UI in headless Chromium with Playwright. The server and browser
+  shut down after the run. Tests use isolated, synthetic data, not a production account.
+- Browser coverage: all four habit types, ring/list views, quantity input, timer
+  reload/pause/completion, note editing, statistics PNG download (real canvas), JSON
+  export/import, history/reflections, archive/restore, keyboard focus containment,
+  offline reload through the service worker, and layouts at 320/390/768/1440 px.
+- axe scans WCAG A/AA rules on empty, populated, statistics, editor, calendar and
+  detail screens in the tested themes. Passing scans are not a complete accessibility audit.
+- Timer tests accelerate elapsed time by adjusting a synthetic session timestamp;
+  they do not wait three real minutes or test a phone's OS background suspension.
+
+The Linux browser and shared libraries come from the pinned npm lockfile
+(`@sparticuz/chromium`), so no system package manager is required. The first run also
+fetches the Noto Color Emoji v2.047 font from the GitHub API into `.cache/browser-fonts`
+(SIL Open Font License; upstream: https://github.com/googlefonts/noto-emoji).
+Subsequent runs reuse it. No browser binaries or fonts are added to Git or the app.
+For another platform, set `CHROMIUM_EXECUTABLE_PATH` to an installed Chromium binary;
+that skips the bundled Linux browser/library/font setup.
+
+Screenshots, downloaded test files and `report.json` are in `.cache/browser-tests/`
+(ignored by Git). These are inspection artifacts, not baseline screenshot-diff tests.
+Tests retain normal web security checks; only the OS sandbox is disabled for this
+isolated container. Do not use this test browser to browse untrusted sites.
+
+Remaining manual coverage: Safari/WebKit and Firefox, physical iOS/Android devices,
+PWA installation prompts, push/notification permissions on real devices, screen-reader
+usability and full visual/accessibility review. A Chromium mobile viewport is not an iPhone emulator.
