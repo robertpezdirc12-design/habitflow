@@ -143,3 +143,25 @@ and restores the original JSON around the test, but **run on disposable test dat
 It is not a physical touch, force-stop/process-death, system document-picker,
 permission-dialog, backup-import or full accessibility test. Test-only synthetic
 habits are not added to the production site.
+
+### Native document-picker cancellation coverage
+
+[Run 50655592705](https://github.com/robertpezdirc12-design/habitflow/actions/runs/50655592705)
+passed for `b5dfc082ff6f763b54a800d7ee16e4668e85e4d2`, including the API 35
+`DocumentPickerTest`, JVM/lint/build checks and web tests (44 Node tests and 23
+Chromium checks).
+
+The export helper now uses the native-injected `Capacitor.Plugins.HabitFiles`
+when present. The bundled native bridge does not expose the core JavaScript
+`registerPlugin` helper, so requiring that helper prevented native exports.
+A fallback still supports environments which do supply it; the regular browser
+path remains unchanged.
+
+The new instrumentation test invokes JSON export through the real WebView/native
+bridge and uses UI Automator to detect the real Android DocumentsUI and press Back.
+It verifies two consecutive cancelled exports, the cancellation result/message,
+and unchanged persisted JSON. No Intent or native export plugin is mocked.
+
+This is **not** successful-file-write coverage. JSON/CSV/PNG bytes, import roundtrips,
+external providers, storage errors and picker process-death recovery remain release
+gates. Existing lifecycle tests and physical-device limitations still apply.

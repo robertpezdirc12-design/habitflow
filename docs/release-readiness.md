@@ -36,7 +36,9 @@ Run `npm run android:sync` to refresh bundled assets. This is NOT an APK build.
   Actions run 50651406215 for commit `9da9a56` (Java 21 / Android SDK 36).
 - API 35 emulator host/WebView/activity-recreation tests passed in run
   50653599058 for commit `88354df`. Physical-device testing is still outstanding.
-- Exercise native document picker exports/imports, Back, safe areas, process death
+- Real JSON document-picker cancellation and retry passed on API 35 in run
+  50655592705 (`b5dfc08`); successful file writes/imports remain unverified.
+- Exercise native document picker writes/imports, Back, safe areas, process death
   and API 24 compatibility; the smoke suite does not cover these.
 - Native system widgets require a shared persistent data layer and explicit,
   tested update/action handling; current web localStorage is not that bridge.
