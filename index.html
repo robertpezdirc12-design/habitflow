@@ -299,6 +299,18 @@
   .habit-control input,.habit-control select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font:inherit;font-size:13px}
   .habit-filter-empty{padding:20px 14px;border:1px dashed var(--line);border-radius:13px;color:var(--muted);text-align:center;font-size:13px}
   .habit-filter-empty button{margin-left:5px;border:0;background:none;color:var(--accent);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+  .archived-panel{margin:18px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+  .archived-panel summary{color:var(--muted);font-size:13px;font-weight:700;cursor:pointer}
+  .archived-list{display:grid;gap:8px;margin-top:12px}
+  .archived-item{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:11px;background:var(--card2)}
+  .archived-item-icon{font-size:20px}
+  .archived-item-info{flex:1;min-width:0}
+  .archived-item-info strong{display:block;font-size:13px;overflow-wrap:anywhere}
+  .archived-item-info small{display:block;margin-top:3px;color:var(--muted);font-size:10px}
+  .archived-item-actions{display:flex;gap:6px;flex-wrap:wrap}
+  .archived-item-actions button{padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+  .archived-item-actions button:hover{border-color:var(--accent)}
+  #archiveBtn{width:100%;margin:0 0 6px}
 
   /* ---------- FAB + modal ---------- */
   .fab{
@@ -445,8 +457,8 @@
     <div id="habitList"></div>
     <div class="empty hidden" id="emptyState">
       <div class="big">🌱</div>
-      <h3>Še nimaš nobene navade</h3>
-      <p>Dodaj prvo navado in začni graditi svojo verigo.<br>Že 2 minuti na dan štejejo!</p>
+      <h3 id="emptyStateTitle">Še nimaš nobene navade</h3>
+      <p id="emptyStateDescription">Dodaj prvo navado in začni graditi svojo verigo.<br>Že 2 minuti na dan štejejo!</p>
       <div id="quickStart" class="quick-start"></div>
       <section class="template-area" aria-labelledby="templateTitle">
         <h4 id="templateTitle">Ali začni s pripravljenim paketom?</h4>
@@ -454,6 +466,12 @@
         <div class="template-grid" id="habitTemplates"></div>
       </section>
     </div>
+    <section class="archived-panel hidden" id="archivedPanel" aria-labelledby="archivedSummary">
+      <details>
+        <summary id="archivedSummary">🗃️ Arhiv navad</summary>
+        <div class="archived-list" id="archivedList"></div>
+      </details>
+    </section>
     <section class="panel" style="margin-top:18px">
       <h3>🔔 Dnevni opomnik</h3>
       <div class="sub">Skupni opomnik spomni na vse navade brez lastnega časa. Za opomnik ob določeni uri uredi posamezno navado. Obvestila delujejo, ko je stran odprta.</div>
@@ -581,6 +599,7 @@
       </div>
       <div class="weekday-help" id="weekdayHelp" aria-live="polite">Izberi dneve, ko se navada pričakuje. Prosti dnevi ne prekinejo niza.</div>
     </div>
+    <button type="button" class="btn ghost hidden" id="archiveBtn">Arhiviraj navado</button>
     <div class="modal-actions">
       <button class="btn ghost" id="cancelBtn">Prekliči</button>
       <button class="btn danger hidden" id="deleteBtn">Izbriši</button>
@@ -705,6 +724,8 @@ function normalizeState(data){
       id,name,target,weekdays,
       category:HABIT_CATEGORIES.some(category=>category.id===raw.category)?raw.category:"",
       reminderTime:validClockTime(raw.reminderTime)?raw.reminderTime:"",
+      archived:raw.archived===true,
+      archivedAt:raw.archived===true&&validDateString(raw.archivedAt)?raw.archivedAt:"",
       icon:ICONS.includes(raw.icon)?raw.icon:ICONS[0],
       color:COLORS.includes(raw.color)?raw.color:COLORS[0],
       metricTarget,
@@ -712,12 +733,7 @@ function normalizeState(data){
       createdAt:Number.isFinite(createdAt)&&createdAt>0?createdAt:Date.now()
     });
   }
-  const validDate=ds=>{
-    if(typeof ds!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(ds))return false;
-    const [year,month,day]=ds.split("-").map(Number);
-    const date=new Date(year,month-1,day);
-    return date.getFullYear()===year&&date.getMonth()===month-1&&date.getDate()===day;
-  };
+  const validDate=validDateString;
   const own=(object,key)=>object&&typeof object==="object"&&Object.prototype.hasOwnProperty.call(object,key)?object[key]:null;
   for(const habit of clean.habits){
     const rawLogs=own(data.logs,habit.id),logs=Object.create(null);
@@ -776,7 +792,13 @@ function uid(){ return Date.now().toString(36) + Math.random().toString(36).slic
 function dstr(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function todayStr(){ return dstr(new Date()); }
 function parseD(s){ const [y,m,dd]=s.split("-").map(Number); return new Date(y,m-1,dd); }
+function validDateString(ds){
+  if(typeof ds!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(ds))return false;
+  const [year,month,day]=ds.split("-").map(Number),date=new Date(year,month-1,day);
+  return date.getFullYear()===year&&date.getMonth()===month-1&&date.getDate()===day;
+}
 function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+function isActiveOn(h,ds){return !h?.archived||!!(h.archivedAt&&ds<h.archivedAt);}
 const WEEKDAY_NAMES={0:"nedeljo",1:"ponedeljek",2:"torek",3:"sredo",4:"četrtek",5:"petek",6:"soboto"};
 function habitWeekdays(h){
   return Array.isArray(h?.weekdays)?[...new Set(h.weekdays.map(Number).filter(day=>Number.isInteger(day)&&day>=0&&day<=6))].sort((a,b)=>((a+6)%7)-((b+6)%7)):[];
@@ -872,7 +894,7 @@ function targetNum(h){ return h.target==="daily"?7:h.target==="w3"?3:h.target===
 function isWeeklyGoal(h){ return h.target==="w3"||h.target==="w5"; }
 function isDueToday(h){
   const ds=todayStr();
-  if(!isScheduledOn(h,ds))return false;
+  if(h?.archived||!isScheduledOn(h,ds))return false;
   return !isWeeklyGoal(h)||weekCount(h.id)<targetNum(h)||isDone(h.id,ds);
 }
 function habitDoneToday(h){ return isScheduledOn(h,todayStr())&&isDone(h.id,todayStr()); }
@@ -934,11 +956,22 @@ function renderQuickActions(habits){
 
 /* ================= RENDER: TODAY ================= */
 function renderToday(){
-  renderQuickActions(state.habits);
-  const list=document.getElementById("habitList"),habits=state.habits;
+  const allHabits=state.habits,archivedHabits=allHabits.filter(h=>h.archived),habits=allHabits.filter(h=>!h.archived);
+  renderQuickActions(habits);
+  const list=document.getElementById("habitList");
   const controls=document.getElementById("habitControls"),searchInput=document.getElementById("habitSearch"),sortInput=document.getElementById("habitSort"),categoryInput=document.getElementById("habitCategoryFilter");
   controls.classList.toggle("hidden",!habits.length);
   document.getElementById("emptyState").classList.toggle("hidden",habits.length>0);
+  document.getElementById("emptyStateTitle").textContent=archivedHabits.length?"Vse tvoje navade so v arhivu":"Še nimaš nobene navade";
+  document.getElementById("emptyStateDescription").textContent=archivedHabits.length?"Obnovi navado iz arhiva ali dodaj novo. Shranjena zgodovina ostane na voljo.":"Dodaj prvo navado in začni graditi svojo verigo. Že 2 minuti na dan štejejo!";
+  const archivedPanel=document.getElementById("archivedPanel");
+  archivedPanel.classList.toggle("hidden",!archivedHabits.length);
+  document.getElementById("archivedSummary").textContent=`🗃️ Arhiv navad (${archivedHabits.length})`;
+  document.getElementById("archivedList").innerHTML=archivedHabits.map(h=>{
+    const schedule=h.target==="custom"?scheduleLabel(h):h.target==="daily"?"Vsak dan":`${targetNum(h)}× na teden`;
+    const meta=[categoryLabel(h.category),schedule,h.reminderTime?`🔔 ${h.reminderTime}`:""].filter(Boolean).join(" · ");
+    return `<div class="archived-item"><span class="archived-item-icon" aria-hidden="true">${esc(h.icon||"🌱")}</span><div class="archived-item-info"><strong>${esc(h.name)}</strong><small>${esc(meta)}</small></div><div class="archived-item-actions"><button type="button" data-restore-habit="${esc(h.id)}" aria-label="Obnovi navado ${esc(h.name)}">Obnovi</button><button type="button" data-edit="${esc(h.id)}" aria-label="Uredi ${esc(h.name)}">Uredi</button></div></div>`;
+  }).join("");
   document.getElementById("quickStart").innerHTML=habits.length?"":QUICK_START.map((q,i)=>`<button class="quick-btn" data-quick="${i}">${q.icon} ${esc(q.name)}</button>`).join("");
   document.getElementById("habitTemplates").innerHTML=habits.length?"":TEMPLATE_SETS.map((template,i)=>`<button class="template-card" data-template="${i}" aria-label="Dodaj paket ${esc(template.name)} s ${template.habits.length} navad"><span class="template-card-icon" aria-hidden="true">${esc(template.icon)}</span><span class="template-card-copy"><strong>${esc(template.name)}</strong><small>${esc(template.description)}</small><em>Dodaj ${template.habits.length} navade →</em></span></button>`).join("");
   if(!habits.length){habitSearchQuery="";habitSortMode="default";habitCategoryFilter="";searchInput.value="";sortInput.value="default";categoryInput.value="";}
@@ -1029,14 +1062,14 @@ function renderCalendar(){
   let html = "";
   for(let d=new Date(aligned); d<=end; d=addDays(d,1)){
     const ds = dstr(d);
-    const scheduled=state.habits.filter(h=>isScheduledOn(h,ds));
+    const scheduled=state.habits.filter(h=>isActiveOn(h,ds)&&isScheduledOn(h,ds));
     const skipped=scheduled.filter(h=>isSkipped(h.id,ds)).length;
     const due=scheduled.filter(h=>!isSkipped(h.id,ds));
     const done=due.filter(h=>isDone(h.id,ds)).length;
     const ratio=due.length?done/due.length:0;
     const lvl=ratio===0?0:ratio<=.25?1:ratio<=.5?2:ratio<=.75?3:4;
     const lbl=d.toLocaleDateString("sl-SI",{day:"numeric",month:"numeric",year:"numeric"});
-    const daySummary=due.length?`${Math.round(ratio*100)}% (${done}/${due.length})${skipped?` · ${skipped} preskočeno`:""}`:skipped?`${skipped} preskočeno`:state.habits.length?"prosti dan":"brez navad";
+    const daySummary=due.length?`${Math.round(ratio*100)}% (${done}/${due.length})${skipped?` · ${skipped} preskočeno`:""}`:skipped?`${skipped} preskočeno`:state.habits.some(h=>isActiveOn(h,ds))?"prosti dan":"brez navad";
     html+=`<div class="hm-cell hm-l${lvl}" role="img" aria-label="${esc(`${lbl}: ${daySummary}`)}" title="${lbl}: ${daySummary}"></div>`;
   }
   hm.innerHTML = html;
@@ -1047,14 +1080,14 @@ function renderCalendar(){
   let whtml = '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px">';
   for(let i=0;i<7;i++){
     const d=addDays(monday,i),ds=dstr(d);
-    const scheduled=state.habits.filter(h=>isScheduledOn(h,ds));
+    const scheduled=state.habits.filter(h=>isActiveOn(h,ds)&&isScheduledOn(h,ds));
     const skipped=scheduled.filter(h=>isSkipped(h.id,ds)).length;
     const due=scheduled.filter(h=>!isSkipped(h.id,ds));
     const done=due.filter(h=>isDone(h.id,ds)).length;
     const future=ds>todayStr();
     const ratio=!future&&due.length?done/due.length:0;
     const isToday=ds===todayStr(),mood=MOODS[Number(state.reflections?.[ds]?.mood)];
-    const daySummary=future?(scheduled.length?"📅 prihaja":state.habits.length?"☾ počitek":"—"):due.length?`${done}/${due.length}${skipped?` · ${skipped} presk.`:""}`:skipped?`${skipped} presk.`:state.habits.length?"☾ počitek":"—";
+    const daySummary=future?(scheduled.length?"📅 prihaja":state.habits.length?"☾ počitek":"—"):due.length?`${done}/${due.length}${skipped?` · ${skipped} presk.`:""}`:skipped?`${skipped} presk.`:state.habits.some(h=>isActiveOn(h,ds))?"☾ počitek":"—";
     const accessibleSummary=`${d.toLocaleDateString("sl-SI",{weekday:"long",day:"numeric",month:"long"})}: ${daySummary}${mood?` · počutje ${mood.label}`:""}`;
     whtml+=`<div role="group" aria-label="${esc(accessibleSummary)}" style="text-align:center;padding:12px 4px;border-radius:12px;background:var(--card2);${isToday?"outline:2px solid var(--accent)":""}">
       <div style="font-size:11px;color:var(--muted)">${names[i]}</div>
@@ -1127,8 +1160,9 @@ function renderHistory(){
   dateInput.max=todayStr();
   flushReflectionSave();
   renderReflection();
-  if(!state.habits.length){list.innerHTML='<div class="history-empty">Najprej dodaj navado, da se začne tvoj dnevnik.</div>';return;}
-  list.innerHTML=state.habits.map(h=>{
+  const historyHabits=state.habits.filter(h=>isActiveOn(h,ds));
+  if(!historyHabits.length){list.innerHTML=state.habits.length?'<div class="history-empty">Za ta dan ni bilo aktivnih navad.</div>':'<div class="history-empty">Najprej dodaj navado, da se začne tvoj dnevnik.</div>';return;}
+  list.innerHTML=historyHabits.map(h=>{
     const metric=Number(h.metricTarget)>0;
     const raw=state.logs[h.id]?.[ds];
     const value=raw===undefined?"":(Number.isFinite(Number(raw))?Number(raw):"");
@@ -1149,7 +1183,7 @@ function renderHistory(){
 
 /* ================= RENDER: STATS ================= */
 function renderStats(){
-  const all = state.habits;
+  const all=state.habits.filter(h=>!h.archived);
   const totalChecks = all.reduce((a,h)=>a+totalDone(h.id),0);
   const best = all.reduce((a,h)=>Math.max(a,bestStreak(h.id)),0);
   const activeStreaks = all.map(h=>currentStreak(h.id));
@@ -1315,7 +1349,7 @@ document.getElementById("habitCategoryFilter").addEventListener("change",event=>
 document.getElementById("quickStart").addEventListener("click",e=>{
   const button=e.target.closest("[data-quick]");if(!button)return;
   const q=QUICK_START[Number(button.dataset.quick)];if(!q)return;
-  state.habits.push({id:uid(),...q,color:COLORS[state.habits.length%COLORS.length],createdAt:Date.now()});
+  state.habits.push({id:uid(),...q,archived:false,archivedAt:"",color:COLORS[state.habits.length%COLORS.length],createdAt:Date.now()});
   save();renderAll();
 });
 document.getElementById("habitTemplates").addEventListener("click",event=>{
@@ -1323,7 +1357,7 @@ document.getElementById("habitTemplates").addEventListener("click",event=>{
   const template=TEMPLATE_SETS[Number(button.dataset.template)];if(!template)return;
   const start=state.habits.length,createdAt=Date.now();
   const additions=template.habits.map((habit,index)=>({
-    id:uid(),...habit,weekdays:habit.weekdays||[],color:COLORS[(start+index)%COLORS.length],createdAt
+    id:uid(),...habit,weekdays:habit.weekdays||[],archived:false,archivedAt:"",color:COLORS[(start+index)%COLORS.length],createdAt
   }));
   state.habits.push(...additions);
   save();renderAll();
@@ -1499,6 +1533,9 @@ function openModal(id){
   selIcon=h?h.icon:ICONS[0];
   selColor=h?h.color:COLORS[0];
   document.getElementById("deleteBtn").classList.toggle("hidden",!h);
+  const archiveButton=document.getElementById("archiveBtn");
+  archiveButton.classList.toggle("hidden",!h);
+  archiveButton.textContent=h?.archived?"Obnovi navado":"Arhiviraj navado";
   buildPicks();
   modalReturnFocus=document.activeElement;
   overlay.setAttribute("aria-hidden","false");
@@ -1556,9 +1593,26 @@ document.getElementById("saveBtn").addEventListener("click",async()=>{
     const h = state.habits.find(x=>x.id===editingId);
     Object.assign(h,{name,category,reminderTime,icon:selIcon,color:selColor,target,weekdays,metricTarget,metricUnit});
   } else {
-    state.habits.push({id:uid(),name,category,reminderTime,icon:selIcon,color:selColor,target,weekdays,metricTarget,metricUnit,createdAt:Date.now()});
+    state.habits.push({id:uid(),name,category,reminderTime,archived:false,archivedAt:"",icon:selIcon,color:selColor,target,weekdays,metricTarget,metricUnit,createdAt:Date.now()});
   }
   save();renderAll();closeModal();renderReminder();if(reminderTime)checkReminder();
+});
+document.getElementById("archivedList").addEventListener("click",event=>{
+  const restore=event.target.closest("[data-restore-habit]"),edit=event.target.closest("[data-edit]");
+  if(restore){
+    const habit=state.habits.find(item=>item.id===restore.dataset.restoreHabit);if(!habit)return;
+    habit.archived=false;habit.archivedAt="";save();renderAll();renderReminder();
+    showToast("Navada je bila obnovljena.","success");return;
+  }
+  if(edit)openModal(edit.dataset.edit);
+});
+document.getElementById("archiveBtn").addEventListener("click",()=>{
+  const habit=state.habits.find(item=>item.id===editingId);if(!habit)return;
+  if(!habit.archived&&!confirm("Arhiviram navado? Zgodovina ostane shranjena in navado lahko kadar koli obnoviš."))return;
+  habit.archived=!habit.archived;
+  habit.archivedAt=habit.archived?todayStr():"";
+  save();renderAll();renderReminder();closeModal();
+  showToast(habit.archived?"Navada je bila arhivirana; zgodovina je ohranjena.":"Navada je bila obnovljena.","success");
 });
 document.getElementById("deleteBtn").addEventListener("click",()=>{
   if(!confirm("Res izbrišem to navado in vso zgodovino?")) return;
@@ -1717,7 +1771,7 @@ function renderReminder(){
   document.getElementById("reminderBtn").classList.toggle("ghost",enabled);
   const status=document.getElementById("reminderStatus");
   const notificationsAllowed="Notification" in window&&Notification.permission==="granted";
-  const personalCount=state.habits.filter(h=>h.reminderTime).length;
+  const personalCount=state.habits.filter(h=>!h.archived&&h.reminderTime).length;
   const globalStatus=enabled
     ? notificationsAllowed?`Dnevni opomnik je vklopljen za ${timeInput.value}. Deluje, ko je ta stran odprta.`:`Dnevni opomnik je nastavljen za ${timeInput.value}, vendar obvestila niso dovoljena v tem brskalniku.`
     : "Skupni dnevni opomnik je izklopljen.";
@@ -1755,7 +1809,7 @@ function checkReminder(){
   if(state.reminderEnabled){
     const [hh,mm]=(state.reminderTime||"19:00").split(":").map(Number);
     if(nowMinutes>=hh*60+mm&&localStorage.getItem("habitflow_notified_"+today)!=="1"){
-      const pending=state.habits.filter(h=>!h.reminderTime&&isDueToday(h)&&!isSkipped(h.id,today)&&!habitDoneToday(h));
+      const pending=state.habits.filter(h=>!h.archived&&!h.reminderTime&&isDueToday(h)&&!isSkipped(h.id,today)&&!habitDoneToday(h));
       if(pending.length){
         localStorage.setItem("habitflow_notified_"+today,"1");
         const names=pending.slice(0,3).map(h=>h.name).join(", ");
@@ -1765,7 +1819,7 @@ function checkReminder(){
     }
   }
   for(const habit of state.habits){
-    if(!habit.reminderTime)continue;
+    if(habit.archived||!habit.reminderTime)continue;
     const [hour,minute]=habit.reminderTime.split(":").map(Number);
     const key=`habitflow_habit_notified_${habit.id}_${today}`;
     if(nowMinutes<hour*60+minute||localStorage.getItem(key)==="1")continue;
