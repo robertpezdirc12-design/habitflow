@@ -136,7 +136,7 @@ statistics remain available when exiting focus mode.
 
 Use the install icon for Android, iPhone/iPad, Windows and other browser instructions.
 The browser's install action is offered only when available. The manifest adds
-Today, Calendar and Statistics launch shortcuts; support depends on the browser.
+Today, Calendar, Statistics and Pomodoro launch shortcuts; support depends on the browser.
 The UI clearly distinguishes local/offline operation from cloud synchronization.
 
 These are **in-app surfaces**, not Android/iOS/Windows system widgets. Native widgets,
@@ -161,3 +161,14 @@ widget or health integration is implemented. See
 [`docs/android-development.md`](docs/android-development.md) for build, migration,
 privacy and release gates. The web PWA still has no third-party runtime dependency;
 Capacitor dependencies apply only to native packaging.
+
+## Standalone Pomodoro focus sessions
+
+Open **Fokus · Pomodoro** below the Today cards, or use `/?view=pomodoro`.
+Choose 25/5 or 50/10 minutes, start/pause/resume, and explicitly prepare/start the
+next phase. A saved deadline reconciles elapsed time after reload or suspension;
+it does not run an OS background alarm or automatically complete habits.
+JSON exports pause the portable session; merging retains the local session.
+The global data reset clears it. Changes to the system clock can affect timing.
+
+Validation and remaining release gates: [`docs/release-readiness.md`](docs/release-readiness.md).

@@ -32,10 +32,11 @@ button appears only after `beforeinstallprompt`. Selecting iPhone/Android/Window
 changes instructions, not the actual platform or capability detection. An accepted
 prompt is not reported as installed until the browser signals it.
 
-The web manifest provides three shortcuts on browsers that expose them:
+The web manifest provides four shortcuts on browsers that expose them:
 - `/?view=today&focus=1`: focused Tasks surface, all categories/statuses;
 - `/?view=calendar`: calendar and diary;
-- `/?view=stats`: statistics.
+- `/?view=stats`: statistics;
+- `/?view=pomodoro`: open the standalone focus timer without starting it.
 
 Shortcuts only navigate; URL parameters cannot complete habits or start timers.
 The cached app shell supports these navigation URLs offline after preparation.

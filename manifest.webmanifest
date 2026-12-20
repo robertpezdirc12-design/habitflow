@@ -44,6 +44,12 @@
       "name": "Statistika navad",
       "short_name": "Statistika",
       "url": "/?view=stats"
+    },
+    {
+      "name": "Fokus · Pomodoro",
+      "short_name": "Fokus",
+      "description": "Odpri fokusni časovnik brez samodejnega zagona",
+      "url": "/?view=pomodoro"
     }
   ]
 }

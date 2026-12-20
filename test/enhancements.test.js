@@ -205,3 +205,39 @@ test('shortlist normalization rejects missing, duplicate and archived ids',t=>{
   w.toggleSurfacePin('walk');assert.ok(w.document.querySelector('.quick-empty').textContent.includes('Prikaži vse'));
   assert.equal(w.toggleSurfacePin('missing'),false);
 });
+test('Pomodoro pauses, resumes across reload and never awards habit progress',t=>{
+  const w=boot(t,{habits:[habit()]});
+  assert.equal(w.document.getElementById('pomoClock').textContent,'25:00');
+  w.pomodoroAction('toggle');assert.equal(stored(w).pomodoro.status,'running');
+  w.eval('state.pomodoro.deadline=Date.now()+60000');w.pomodoroAction('toggle');
+  assert.equal(stored(w).pomodoro.status,'paused');assert.ok(stored(w).pomodoro.remainingMs<=60000);
+  const next=boot(t,stored(w));assert.equal(next.document.getElementById('pomoToggle').textContent,'Nadaljuj');
+  next.pomodoroAction('toggle');const running=boot(t,stored(next));assert.equal(running.eval('state.pomodoro.status'),'running');
+  running.eval('state.pomodoro.deadline=Date.now()-1;tickTimers()');
+  assert.equal(stored(running).pomodoro.status,'complete');assert.equal(running.document.getElementById('pomoClock').textContent,'0:00');
+  assert.equal(running.eval('isDone("walk",todayStr())'),false);
+  assert.equal(running.pomodoroAction('toggle'),false);running.tickTimers();assert.equal(stored(running).pomodoro.phase,'work');
+});
+test('Pomodoro requires explicit starts for breaks and subsequent work, and reset can be cancelled',t=>{
+  const w=boot(t);change(w,'pomoPreset','50');assert.equal(w.document.getElementById('pomoClock').textContent,'50:00');
+  assert.equal(w.pomodoroAction('next'),false);w.pomodoroAction('toggle');
+  w.eval('state.pomodoro.deadline=Date.now()-1;tickPomodoro()');
+  w.document.getElementById('pomoNext').click();assert.equal(w.document.activeElement.id,'pomoToggle');
+  assert.equal(stored(w).pomodoro.status,'idle');assert.equal(w.document.getElementById('pomoClock').textContent,'10:00');
+  w.pomodoroAction('toggle');w.confirm=()=>false;w.document.getElementById('pomoReset').click();assert.equal(stored(w).pomodoro.status,'running');
+  w.eval('state.pomodoro.deadline=Date.now()-1;tickPomodoro()');w.pomodoroAction('next');assert.equal(stored(w).pomodoro.phase,'work');
+  w.pomodoroAction('toggle');w.confirm=()=>true;w.document.getElementById('pomoReset').click();
+  assert.equal(stored(w).pomodoro.status,'idle');assert.equal(stored(w).pomodoro.deadline,0);
+});
+test('expired Pomodoro reconciles on boot without auto-starting a break',t=>{
+  const w=boot(t,{pomodoro:{workMinutes:25,phase:'work',status:'running',remainingMs:1500000,deadline:Date.now()-3600000}});
+  assert.equal(stored(w).pomodoro.status,'complete');assert.equal(stored(w).pomodoro.phase,'work');
+  assert.equal(w.document.getElementById('pomoNext').hidden,false);
+});
+test('Pomodoro input normalization and portable backups bound runtime state',t=>{
+  const w=boot(t);
+  const invalid=w.normalizePomodoro({workMinutes:999,phase:'unknown',status:'running',remainingMs:Infinity,deadline:Infinity});
+  assert.equal(invalid.workMinutes,25);assert.equal(invalid.phase,'work');assert.equal(invalid.status,'paused');assert.equal(invalid.remainingMs,1500000);
+  w.pomodoroAction('toggle');const backup=w.portablePomodoro();assert.equal(backup.status,'paused');assert.equal(backup.deadline,0);assert.ok(backup.remainingMs>0);
+  const merged=w.eval('mergeBackupData(state,normalizeState({pomodoro:{workMinutes:50}}))');assert.equal(merged.pomodoro.status,'running');assert.equal(merged.pomodoro.workMinutes,25);
+});

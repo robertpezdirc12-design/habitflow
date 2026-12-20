@@ -183,6 +183,25 @@ try{
     await page.locator('#surfacePinned').click();assert.equal(await page.locator('[data-surface-card]').count(),total);
     await page.locator('#surfaceView').selectOption('tasks');
   });
+  await check('Pomodoro resumes, completes and explicitly prepares breaks without changing habits',async()=>{
+    await page.locator('#pomodoroPanel summary').click();
+    await page.locator('#pomoPreset').selectOption('50');assert.equal(await page.locator('#pomoClock').textContent(),'50:00');
+    const logs=JSON.stringify((await getState()).logs);
+    await page.locator('#pomoToggle').click();assert.equal(await page.locator('#pomoToggle').textContent(),'Premor');
+    await page.evaluate(()=>{state.pomodoro.deadline=Date.now()+60000;save(false);});
+    await page.reload();await page.locator('#pomodoroPanel summary').click();
+    assert.equal(await page.locator('#pomoToggle').textContent(),'Premor');
+    await page.locator('#pomoToggle').click();assert.equal(await page.locator('#pomoToggle').textContent(),'Nadaljuj');
+    await page.locator('#pomoToggle').click();
+    await page.evaluate(()=>{state.pomodoro.deadline=Date.now()-1;tickTimers();});
+    assert.equal(await page.locator('#pomoClock').textContent(),'0:00');
+    await page.locator('#pomoNext').click();assert.equal(await page.locator('#pomoClock').textContent(),'10:00');
+    assert.equal(await page.locator('#pomoToggle').textContent(),'Začni odmor');
+    assert.equal(JSON.stringify((await getState()).logs),logs);
+    for(const width of [320,390,768]){await page.setViewportSize({width,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
+    await page.setViewportSize({width:390,height:844});await audit('pomodoro-light');await screenshot('pomodoro-break');
+    await page.locator('#pomoReset').click();await page.locator('#pomodoroPanel summary').click();
+  });
   await check('Installation guide is accessible on each supported platform',async()=>{
     await page.locator('#installBtn').click();
     for(const platform of ['ios','android','windows','other']){await page.locator('#installPlatform').selectOption(platform);assert.ok(await page.locator('#installSteps li').count()>=2);}
@@ -202,8 +221,11 @@ try{
     await page.goto(url+'/?view=today&focus=1');assert.ok(await page.locator('body').evaluate(e=>e.classList.contains('focus-mode')));
     await page.goto(url+'/?view=calendar');assert.ok(await page.locator('#view-calendar').isVisible());
     await page.goto(url+'/?view=stats');assert.ok(await page.locator('#view-stats').isVisible());
+    const session=(await getState()).pomodoro;
+    await page.goto(url+'/?view=pomodoro');assert.ok(await page.locator('#pomoToggle').isVisible());
+    assert.deepEqual((await getState()).pomodoro,session);
     assert.deepEqual((await getState()).logs,before);
-    const manifest=await page.evaluate(async()=>await (await fetch('/manifest.webmanifest')).json());assert.equal(manifest.shortcuts.length,3);assert.equal(manifest.orientation,'any');
+    const manifest=await page.evaluate(async()=>await (await fetch('/manifest.webmanifest')).json());assert.equal(manifest.shortcuts.length,4);assert.equal(manifest.orientation,'any');
     await context.setOffline(false);
   });
   await check('No uncaught browser errors',async()=>assert.deepEqual(pageErrors,[]));

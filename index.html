@@ -450,6 +450,7 @@
   .surface-disclaimer{font-size:11px;color:var(--muted);margin:16px 0 0;line-height:1.6}
   .surface-history{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.surface-day{display:grid;place-items:center;min-height:22px;border-radius:5px;font-size:11px;background:var(--card2);color:var(--muted)}.surface-day.done{background:var(--green);color:#06281a}.surface-day.skipped{color:var(--accent)}
   [data-theme="light"] .surface-day.done{color:white}
+  .pomo-panel summary{cursor:pointer;font-size:17px;font-weight:700;min-height:44px;padding:8px 0}.pomo-controls{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin:16px 0}.pomo-controls label{display:grid;gap:8px;font-size:13px;color:var(--muted);max-width:100%}.pomo-controls select{max-width:100%;padding:12px;border-radius:10px;background:var(--card2);color:var(--text);border:1px solid var(--line)}.pomo-clock{display:grid;gap:4px}.pomo-clock strong{font-size:42px;font-variant-numeric:tabular-nums;color:var(--accent)}.pomo-panel button:disabled{opacity:.6;cursor:default}
   .surface-pin{margin-top:12px;min-height:44px}.surface-pin[aria-pressed="true"],#surfacePinned[aria-pressed="true"]{border-color:var(--accent);color:var(--text)}
   .surface-month>p{font-size:14px;font-weight:700;text-transform:capitalize;margin:0 0 12px}.month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.month-grid>small{font-size:10px;color:var(--muted)}.month-day{padding:5px 0;border-radius:8px;background:var(--card2);font-size:12px;border:1px solid var(--line)}.month-day small{display:block;min-height:14px}.month-day.done{background:var(--accent);color:#101522}[data-theme="light"] .month-day.done{color:#fff}.month-day.partial{border:2px solid var(--accent)}.month-day.future,.month-day.rest{background:transparent;color:var(--muted)}
   .surface-number{font-size:30px;font-weight:800;color:var(--accent)}.surface-number small{display:block;font-size:11px;color:var(--muted);font-weight:500}
@@ -516,6 +517,16 @@
     <div class="quick-list surface-grid" id="quickActions"></div>
     <p class="surface-disclaimer">To so prikazi v aplikaciji, ne sistemski pripomočki. Časovnik nima alarma ob zaprti aplikaciji.</p>
   </section>
+
+  <details class="quick-panel pomo-panel" id="pomodoroPanel">
+    <summary>⏱ Fokus · Pomodoro</summary>
+    <p class="weekday-help">Ena naloga naenkrat. Delo in odmor zaženeš sam; seja ne označi nobene navade.</p>
+    <div class="pomo-controls"><label>Ritem<select id="pomoPreset"><option value="25">25 min dela / 5 min odmora</option><option value="50">50 min dela / 10 min odmora</option></select></label>
+    <div class="pomo-clock"><span id="pomoPhase">Delo</span><strong id="pomoClock" role="timer" aria-label="Preostali čas fokusne seje">25:00</strong></div></div>
+    <p id="pomoStatus" role="status" class="weekday-help"></p>
+    <div class="surface-tools"><button id="pomoToggle" class="quick-btn">Začni delo</button><button id="pomoNext" class="quick-btn" hidden>Pripravi odmor</button><button id="pomoReset" class="quick-btn">Ponastavi sejo</button></div>
+    <p class="surface-disclaimer">Brez zvočnega alarma ali obvestila ob zaprti aplikaciji. Ob vrnitvi se preostali čas izračuna iz shranjenega roka. Sprememba sistemske ure lahko vpliva na čas.</p>
+  </details>
 
   <nav class="tabs" role="tablist" aria-label="Pogledi v HabitFlow">
     <button class="tab active" id="tab-today" role="tab" aria-selected="true" aria-controls="view-today" data-view="today" tabindex="0">✅ Danes</button>
@@ -863,6 +874,7 @@ function normalizeState(data){
   clean.accentTheme=data.accentTheme==="aurora"?"aurora":"default";
   const prefs=data.surfacePrefs||{};
   clean.surfacePrefs={category:HABIT_CATEGORIES.some(c=>c.id===prefs.category)?prefs.category:"",status:["all","pending","done","skipped"].includes(prefs.status)?prefs.status:"all",view:["tasks","history","month","score","streak","frequency","target"].includes(prefs.view)?prefs.view:"tasks",focus:prefs.focus===true,pinnedOnly:prefs.pinnedOnly===true,pinnedIds:[...new Set(Array.isArray(prefs.pinnedIds)?prefs.pinnedIds.filter(id=>clean.habits.some(h=>h.id===id&&!h.archived)):[])].slice(0,3)};
+  clean.pomodoro=normalizePomodoro(data.pomodoro);
   clean.completedAt=Object.create(null);
   clean.timers=Object.create(null);
   for(const h of clean.habits){
@@ -1498,7 +1510,7 @@ document.addEventListener("keydown",event=>{
   }
 });
 
-function renderAll(){ renderToday(); renderCalendar(); renderStats(); if(detailHabitId)renderHabitDetail(); }
+function renderAll(){ renderPomodoro(); renderToday(); renderCalendar(); renderStats(); if(detailHabitId)renderHabitDetail(); }
 
 /* ================= ACTIONS ================= */
 document.getElementById("habitSearch").addEventListener("input",event=>{
@@ -1865,7 +1877,7 @@ document.getElementById("csvExportBtn").addEventListener("click",async()=>{
 document.getElementById("exportBtn").addEventListener("click",async()=>{
   flushReflectionSave();
   try{
-    const backup={...state,backupFormat:"habitflow",backupVersion:1,exportedAt:new Date().toISOString()};
+    const backup={...state,pomodoro:portablePomodoro(),backupFormat:"habitflow",backupVersion:1,exportedAt:new Date().toISOString()};
     await exportDocument(new Blob([JSON.stringify(backup,null,2)],{type:"application/json"}),`habitflow-varnostna-kopija-${todayStr()}.json`);
   }catch(error){showToast(error.message||"Izvoz ni uspel. Poskusi znova.","error",8000);}
 });
@@ -1902,7 +1914,7 @@ function closeImportReview(){
 }
 function mergeBackupData(current,incoming){
   const merged={
-    surfacePrefs:current.surfacePrefs,viewMode:current.viewMode,accentTheme:current.accentTheme,timers:current.timers,completedAt:Object.create(null),
+    pomodoro:current.pomodoro,surfacePrefs:current.surfacePrefs,viewMode:current.viewMode,accentTheme:current.accentTheme,timers:current.timers,completedAt:Object.create(null),
     habits:current.habits.map(h=>({...h,weekdays:[...(h.weekdays||[])]})),
     logs:Object.create(null),notes:Object.create(null),skips:Object.create(null),
     reflections:Object.assign(Object.create(null),incoming.reflections||{},current.reflections||{}),
@@ -1976,7 +1988,7 @@ document.getElementById("importFile").addEventListener("change",event=>{
     if(!parsed||typeof parsed!=="object"||!Array.isArray(parsed.habits)){showToast("Neveljavna datoteka HabitFlow.","error",7000);event.target.value="";return;}
     if(parsed.backupFormat&&parsed.backupFormat!=="habitflow"){showToast("Ta datoteka ni varnostna kopija HabitFlowa.","error",7000);event.target.value="";return;}
     if(Number(parsed.backupVersion)>1){showToast("Ta varnostna kopija je iz novejše različice aplikacije.","error",7000);event.target.value="";return;}
-    const data=normalizeState(parsed);data.sourceCount=parsed.habits.length;
+    const data=normalizeState(parsed);if(data.pomodoro.status==="running"){data.pomodoro.remainingMs=pomodoroRemaining(data.pomodoro);data.pomodoro.status=data.pomodoro.remainingMs?"paused":"complete";data.pomodoro.deadline=0;}data.sourceCount=parsed.habits.length;
     const removed=Math.max(0,parsed.habits.length-data.habits.length);
     showImportReview(data,removed);
   }catch(error){showToast("Datoteke ni bilo mogoče uvoziti. Preveri, da je JSON veljaven.","error",7000);event.target.value="";}};
@@ -1988,6 +2000,64 @@ document.getElementById("resetBtn").addEventListener("click",()=>{
     flushReflectionSave();
     state=normalizeState({theme:state.theme});save();renderAll();renderReminder();
   }
+});
+
+/* Standalone focus sessions never write habit logs or award completion. */
+function normalizePomodoro(raw){
+  const p=raw&&typeof raw==="object"?raw:{};
+  const workMinutes=p.workMinutes===50?50:25,breakMinutes=workMinutes===50?10:5;
+  const phase=p.phase==="break"?"break":"work",duration=(phase==="work"?workMinutes:breakMinutes)*60000;
+  const status=["idle","running","paused","complete"].includes(p.status)?p.status:"idle";
+  const remainingMs=Number.isFinite(p.remainingMs)?Math.max(0,Math.min(duration,p.remainingMs)):duration;
+  const deadline=Number.isFinite(p.deadline)&&p.deadline>0&&p.deadline<=Date.now()+duration?p.deadline:0;
+  return {workMinutes,phase,status:status==="running"&&!deadline?"paused":status,remainingMs:status==="complete"?0:status==="idle"?duration:remainingMs,deadline:status==="running"?deadline:0};
+}
+function pomodoroRemaining(p=state.pomodoro,now=Date.now()){
+  const duration=(p.phase==="work"?p.workMinutes:p.workMinutes===50?10:5)*60000;
+  return Math.max(0,Math.min(duration,p.status==="running"?p.deadline-now:p.remainingMs));
+}
+function portablePomodoro(){
+  const p={...state.pomodoro,remainingMs:pomodoroRemaining(),deadline:0};
+  if(p.status==="running")p.status=p.remainingMs?"paused":"complete";
+  return p;
+}
+function renderPomodoro(){
+  const p=state.pomodoro,remaining=pomodoroRemaining();
+  document.getElementById("pomoClock").textContent=timerLabel(Math.ceil(remaining/1000));
+  document.getElementById("pomoPhase").textContent=p.phase==="work"?"Delo":"Odmor";
+  const status=p.status==="complete"?(p.phase==="work"?"Delo je zaključeno. Pripravi odmor, ko boš pripravljen.":"Odmor je zaključen. Pripravi naslednjo delovno sejo."):p.status==="running"?"Seja teče.":p.status==="paused"?"Seja je začasno ustavljena.":"Pripravljeno. Začni, ko ti ustreza.";
+  const live=document.getElementById("pomoStatus");if(live.textContent!==status)live.textContent=status;
+  const toggle=document.getElementById("pomoToggle");toggle.textContent=p.status==="running"?"Premor":p.status==="paused"?"Nadaljuj":p.phase==="work"?"Začni delo":"Začni odmor";toggle.disabled=p.status==="complete";
+  const next=document.getElementById("pomoNext");next.hidden=p.status!=="complete";next.textContent=p.phase==="work"?"Pripravi odmor":"Pripravi delo";
+  const preset=document.getElementById("pomoPreset");preset.value=String(p.workMinutes);preset.disabled=p.status!=="idle";
+}
+function tickPomodoro(){
+  const p=state.pomodoro;
+  if(p.status==="running"&&pomodoroRemaining()===0){p.status="complete";p.remainingMs=0;p.deadline=0;save(false);}
+  renderPomodoro();
+}
+function pomodoroAction(action){
+  tickPomodoro();const p=state.pomodoro;
+  if(action==="toggle"){
+    if(p.status==="complete")return false;
+    if(p.status==="running"){p.remainingMs=pomodoroRemaining();p.deadline=0;p.status="paused";}
+    else {p.deadline=Date.now()+p.remainingMs;p.status="running";}
+  }else if(action==="next"){
+    if(p.status!=="complete")return false;
+    state.pomodoro=normalizePomodoro({workMinutes:p.workMinutes,phase:p.phase==="work"?"break":"work"});
+  }else if(action==="reset")state.pomodoro=normalizePomodoro({workMinutes:p.workMinutes});
+  else return false;
+  save(false);renderPomodoro();return true;
+}
+document.getElementById("pomoToggle").addEventListener("click",()=>pomodoroAction("toggle"));
+document.getElementById("pomoNext").addEventListener("click",()=>{pomodoroAction("next");document.getElementById("pomoToggle").focus();});
+document.getElementById("pomoReset").addEventListener("click",()=>{
+  if(state.pomodoro.status!=="idle"&&!confirm("Ponastavim fokusno sejo? Preostali čas te seje bo izgubljen; navade ostanejo nespremenjene."))return;
+  pomodoroAction("reset");
+});
+document.getElementById("pomoPreset").addEventListener("change",e=>{
+  if(state.pomodoro.status!=="idle"){renderPomodoro();return;}
+  state.pomodoro=normalizePomodoro({workMinutes:Number(e.target.value),phase:state.pomodoro.phase});save(false);renderPomodoro();
 });
 
 /* ================= REMINDERS ================= */
@@ -2163,6 +2233,7 @@ document.getElementById("habitList").addEventListener("click",e=>{
   runTimerAction(id,reset?"reset":state.timers?.[id]?.start?"pause":"start");
 });
 function tickTimers(){
+  tickPomodoro();
   const dateChanged=surfaceDate!==todayStr();surfaceDate=todayStr();
   let changed=dateChanged;
   for(const h of state.habits){
@@ -2311,6 +2382,7 @@ document.getElementById("shareStats").addEventListener("click",()=>{
 
 /* ================= INIT ================= */
 applyTheme();
+tickPomodoro();
 renderAll();
 renderReminder();
 setInterval(checkReminder,30000);
@@ -2386,6 +2458,11 @@ if("serviceWorker" in navigator&&!isNativeAndroid()){
 }
 function applyLaunchShortcut(){
   const params=new URLSearchParams(location.search),view=params.get("view");
+  if(view==="pomodoro"){
+    state.surfacePrefs.focus=true;renderQuickActions();save(false);
+    const panel=document.getElementById("pomodoroPanel");panel.open=true;
+    panel.querySelector("summary").focus();panel.scrollIntoView({block:"start"});return;
+  }
   if(["today","calendar","stats"].includes(view)){
     state.surfacePrefs.focus=view==="today"&&params.get("focus")==="1";
     if(view==="today"){state.surfacePrefs.category="";state.surfacePrefs.status="all";state.surfacePrefs.view="tasks";}
