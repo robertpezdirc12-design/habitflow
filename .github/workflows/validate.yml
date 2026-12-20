@@ -75,8 +75,9 @@ jobs:
         working-directory: android
         shell: bash
         run: |
-          if ! ./gradlew --no-daemon --console=plain testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest > "$RUNNER_TEMP/gradle.log" 2>&1; then
-            tail -n 60 "$RUNNER_TEMP/gradle.log" | sed 's/^/::error::/'
+          if ! ./gradlew --no-daemon --console=plain  :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest > "$RUNNER_TEMP/gradle.log" 2>&1; then
+            grep -E -A 12 '^\* What went wrong:|error:|Error:' "$RUNNER_TEMP/gradle.log" | head -n 8 | sed 's/^/::error::/' || true
+            tail -n 8 "$RUNNER_TEMP/gradle.log"
             exit 1
           fi
           cat "$RUNNER_TEMP/gradle.log"
