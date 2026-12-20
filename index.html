@@ -183,7 +183,17 @@
   .habit.done .check-btn{background:var(--green);border-color:var(--green);color:#06281a;box-shadow:0 6px 18px rgba(61,220,132,.4)}
   .check-btn:active{transform:scale(.92)}
 
-  .empty{text-align:center;padding:48px 20px;color:var(--muted)}
+  .empty{text-align:center;padding:24px 20px;color:var(--muted)}
+  .no-active-habits:not(.focus-mode) #todaySurfaces,.no-active-habits .view-controls{display:none}
+  .first-visit .hero{display:none}
+  .first-visit #emptyState{background:linear-gradient(135deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:var(--radius)}
+  .onboarding-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:20px 0 12px}
+  .onboarding-actions button{flex:0 1 auto;min-height:44px}
+  .onboarding-note{font-size:12px;max-width:460px;margin:0 auto 18px;line-height:1.6}
+  .first-visit .empty .big{font-size:38px}
+  .first-visit .empty h3{font-size:23px}
+  .first-visit .platform-status{margin:10px 0}
+
   .empty .big{font-size:52px;margin-bottom:10px}
   .empty h3{color:var(--text);margin-bottom:6px}
 
@@ -502,32 +512,6 @@
 
   <div class="platform-status" role="status"><span id="connectionStatus"></span><span>Podatki samo v tej napravi · brez samodejne sinhronizacije</span></div>
 
-  <section class="quick-panel" aria-labelledby="quickPanelTitle">
-    <div class="quick-panel-head">
-      <div><h2 id="quickPanelTitle">Danes na dlani</h2><div class="sub">Brez računa, oglasov in plačljivih odklepov.</div></div>
-      <span class="quick-count" id="quickCount" aria-live="polite"></span>
-    </div>
-    <div class="surface-filters">
-      <label>Kategorija<select id="surfaceCategory"><option value="">Vse kategorije</option><option value="health">Zdravje</option><option value="wellbeing">Dobro počutje</option><option value="learning">Učenje</option><option value="work">Delo</option><option value="home">Dom</option><option value="personal">Osebno</option></select></label>
-      <label>Stanje<select id="surfaceStatus"><option value="all">Vse navade</option><option value="pending">Za opraviti</option><option value="done">Opravljene</option><option value="skipped">Preskočene</option></select></label>
-      <label>Prikaz<select id="surfaceView"><option value="tasks">Naloge</option><option value="history">Zgodovina</option><option value="month">Mesečni zemljevid</option><option value="score">Uspešnost</option><option value="streak">Nizi</option><option value="frequency">Pogostost</option><option value="target">Cilji</option></select></label>
-    </div>
-    <p id="surfaceHelp" class="weekday-help"></p>
-    <div class="surface-tools"><button id="surfaceFocus" class="quick-btn" aria-pressed="false">Samo pregled Danes</button><button id="surfacePinned" class="quick-btn" aria-pressed="false">Samo izbrane · 0/3</button><button id="surfaceAdd" class="quick-btn">＋ Dodaj navado</button></div>
-    <div class="quick-list surface-grid" id="quickActions"></div>
-    <p class="surface-disclaimer">To so prikazi v aplikaciji, ne sistemski pripomočki. Časovnik nima alarma ob zaprti aplikaciji.</p>
-  </section>
-
-  <details class="quick-panel pomo-panel" id="pomodoroPanel">
-    <summary>⏱ Fokus · Pomodoro</summary>
-    <p class="weekday-help">Ena naloga naenkrat. Delo in odmor zaženeš sam; seja ne označi nobene navade.</p>
-    <div class="pomo-controls"><label>Ritem<select id="pomoPreset"><option value="25">25 min dela / 5 min odmora</option><option value="50">50 min dela / 10 min odmora</option></select></label>
-    <div class="pomo-clock"><span id="pomoPhase">Delo</span><strong id="pomoClock" role="timer" aria-label="Preostali čas fokusne seje">25:00</strong></div></div>
-    <p id="pomoStatus" role="status" class="weekday-help"></p>
-    <div class="surface-tools"><button id="pomoToggle" class="quick-btn">Začni delo</button><button id="pomoNext" class="quick-btn" hidden>Pripravi odmor</button><button id="pomoReset" class="quick-btn">Ponastavi sejo</button></div>
-    <p class="surface-disclaimer">Brez zvočnega alarma ali obvestila ob zaprti aplikaciji. Ob vrnitvi se preostali čas izračuna iz shranjenega roka. Sprememba sistemske ure lahko vpliva na čas.</p>
-  </details>
-
   <nav class="tabs" role="tablist" aria-label="Pogledi v HabitFlow">
     <button class="tab active" id="tab-today" role="tab" aria-selected="true" aria-controls="view-today" data-view="today" tabindex="0">✅ Danes</button>
     <button class="tab" id="tab-calendar" role="tab" aria-selected="false" aria-controls="view-calendar" data-view="calendar" tabindex="-1">🗓️ Koledar</button>
@@ -547,6 +531,8 @@
       <div class="big">🌱</div>
       <h3 id="emptyStateTitle">Še nimaš nobene navade</h3>
       <p id="emptyStateDescription">Dodaj prvo navado in začni graditi svojo verigo.<br>Že 2 minuti na dan štejejo!</p>
+      <div class="onboarding-actions"><button id="onboardingAdd" class="btn primary">＋ Dodaj prvo navado</button><button id="onboardingImport" class="quick-btn">Uvozi svojo varnostno kopijo</button></div>
+      <p class="onboarding-note">Brez prijave in brez omejitve navad. Začni s svojo navado ali izberi predlog spodaj.</p>
       <div id="quickStart" class="quick-start"></div>
       <section class="template-area" aria-labelledby="templateTitle">
         <h4 id="templateTitle">Ali začni s pripravljenim paketom?</h4>
@@ -621,6 +607,32 @@
     </div>
   </main>
 
+  <section class="quick-panel" id="todaySurfaces" aria-labelledby="quickPanelTitle">
+    <div class="quick-panel-head">
+      <div><h2 id="quickPanelTitle">Danes na dlani</h2><div class="sub">Brez računa, oglasov in plačljivih odklepov.</div></div>
+      <span class="quick-count" id="quickCount" aria-live="polite"></span>
+    </div>
+    <div class="surface-filters">
+      <label>Kategorija<select id="surfaceCategory"><option value="">Vse kategorije</option><option value="health">Zdravje</option><option value="wellbeing">Dobro počutje</option><option value="learning">Učenje</option><option value="work">Delo</option><option value="home">Dom</option><option value="personal">Osebno</option></select></label>
+      <label>Stanje<select id="surfaceStatus"><option value="all">Vse navade</option><option value="pending">Za opraviti</option><option value="done">Opravljene</option><option value="skipped">Preskočene</option></select></label>
+      <label>Prikaz<select id="surfaceView"><option value="tasks">Naloge</option><option value="history">Zgodovina</option><option value="month">Mesečni zemljevid</option><option value="score">Uspešnost</option><option value="streak">Nizi</option><option value="frequency">Pogostost</option><option value="target">Cilji</option></select></label>
+    </div>
+    <p id="surfaceHelp" class="weekday-help"></p>
+    <div class="surface-tools"><button id="surfaceFocus" class="quick-btn" aria-pressed="false">Samo pregled Danes</button><button id="surfacePinned" class="quick-btn" aria-pressed="false">Samo izbrane · 0/3</button><button id="surfaceAdd" class="quick-btn">＋ Dodaj navado</button></div>
+    <div class="quick-list surface-grid" id="quickActions"></div>
+    <p class="surface-disclaimer">To so prikazi v aplikaciji, ne sistemski pripomočki. Časovnik nima alarma ob zaprti aplikaciji.</p>
+  </section>
+
+  <details class="quick-panel pomo-panel" id="pomodoroPanel">
+    <summary>⏱ Fokus · Pomodoro</summary>
+    <p class="weekday-help">Ena naloga naenkrat. Delo in odmor zaženeš sam; seja ne označi nobene navade.</p>
+    <div class="pomo-controls"><label>Ritem<select id="pomoPreset"><option value="25">25 min dela / 5 min odmora</option><option value="50">50 min dela / 10 min odmora</option></select></label>
+    <div class="pomo-clock"><span id="pomoPhase">Delo</span><strong id="pomoClock" role="timer" aria-label="Preostali čas fokusne seje">25:00</strong></div></div>
+    <p id="pomoStatus" role="status" class="weekday-help"></p>
+    <div class="surface-tools"><button id="pomoToggle" class="quick-btn">Začni delo</button><button id="pomoNext" class="quick-btn" hidden>Pripravi odmor</button><button id="pomoReset" class="quick-btn">Ponastavi sejo</button></div>
+    <p class="surface-disclaimer">Brez zvočnega alarma ali obvestila ob zaprti aplikaciji. Ob vrnitvi se preostali čas izračuna iz shranjenega roka. Sprememba sistemske ure lahko vpliva na čas.</p>
+  </details>
+
   <footer>
     <span style="color:var(--text);font-weight:700">Made by Markec</span> · Podatki se shranijo samo v tvoj brskalnik (localStorage). · Namesti aplikacijo za hiter dostop in uporabo brez povezave po prvem obisku. · <button id="resetBtn">Počisti vse podatke</button>
   </footer>
@@ -638,7 +650,7 @@
     <h4>Deluje tudi brez povezave</h4><p id="offlineStatus"></p>
     <h4>Tvoji podatki ostanejo pri tebi</h4><p>Ni prijave, oglasov ali plačljivih odklepov. Podatki se ne prenašajo samodejno med napravami ali brskalniki. Pred menjavo naprave izvozi varnostno kopijo JSON in jo uvozi na novi napravi.</p>
     <h4>Kaj spletna različica še ne podpira?</h4><p>Sistemskih pripomočkov, Apple Health, Health Connect, Apple Watch, Live Activities in dejanj iz obvestil še ni. Opomniki delujejo le ob odprti aplikaciji; časovnik ob zaprti aplikaciji ne sproži alarma.</p>
-    <p>Na podprtih napravah dolg pritisk ali desni klik na nameščeno ikono odpre bližnjice Danes, Koledar in Statistika. Razpoložljivost določa brskalnik.</p>
+    <p>Na podprtih napravah dolg pritisk ali desni klik na nameščeno ikono odpre bližnjice Danes, Koledar, Statistika in Fokus. Razpoložljivost določa brskalnik.</p>
     <div class="modal-actions"><button id="installClose" class="btn primary">Razumem</button></div>
   </section>
 </div>
@@ -1133,13 +1145,16 @@ function applySurfaceAction(request){
 /* ================= RENDER: TODAY ================= */
 function renderToday(){
   const allHabits=state.habits,archivedHabits=allHabits.filter(h=>h.archived),habits=allHabits.filter(h=>!h.archived);
+  document.body.classList.toggle("first-visit",allHabits.length===0);
+  document.body.classList.toggle("no-active-habits",habits.length===0);
   renderQuickActions(habits);
   const list=document.getElementById("habitList");
   const controls=document.getElementById("habitControls"),searchInput=document.getElementById("habitSearch"),sortInput=document.getElementById("habitSort"),categoryInput=document.getElementById("habitCategoryFilter");
   controls.classList.toggle("hidden",!habits.length);
   document.getElementById("emptyState").classList.toggle("hidden",habits.length>0);
-  document.getElementById("emptyStateTitle").textContent=archivedHabits.length?"Vse tvoje navade so v arhivu":"Še nimaš nobene navade";
+  document.getElementById("emptyStateTitle").textContent=archivedHabits.length?"Vse tvoje navade so v arhivu":"Začni z eno majhno navado";
   document.getElementById("emptyStateDescription").textContent=archivedHabits.length?"Obnovi navado iz arhiva ali dodaj novo. Shranjena zgodovina ostane na voljo.":"Dodaj prvo navado in začni graditi svojo verigo. Že 2 minuti na dan štejejo!";
+  document.getElementById("onboardingAdd").textContent=archivedHabits.length?"＋ Dodaj novo navado":"＋ Dodaj prvo navado";
   const archivedPanel=document.getElementById("archivedPanel");
   archivedPanel.classList.toggle("hidden",!archivedHabits.length);
   document.getElementById("archivedSummary").textContent=`🗃️ Arhiv navad (${archivedHabits.length})`;
@@ -1571,6 +1586,8 @@ for(const id of ["surfaceCategory","surfaceStatus","surfaceView"])document.getEl
   state.surfacePrefs={...state.surfacePrefs,category:document.getElementById("surfaceCategory").value,status:document.getElementById("surfaceStatus").value,view:document.getElementById("surfaceView").value};save();renderQuickActions();
 });
 document.getElementById("surfaceFocus").addEventListener("click",()=>{state.surfacePrefs={...state.surfacePrefs,focus:!state.surfacePrefs?.focus};save();renderQuickActions();});
+document.getElementById("onboardingAdd").addEventListener("click",()=>openModal(null));
+document.getElementById("onboardingImport").addEventListener("click",()=>document.getElementById("importFile").click());
 document.getElementById("surfaceAdd").addEventListener("click",()=>openModal(null));
 document.getElementById("habitList").addEventListener("click",e=>{
   const clearSearch=e.target.closest("[data-clear-search]");
@@ -1736,7 +1753,8 @@ function closeModal(){
   document.querySelector(".wrap").inert=false;document.getElementById("addBtn").inert=false;document.body.style.overflow="";
   overlay.classList.remove("open");
   overlay.setAttribute("aria-hidden","true");
-  if(modalReturnFocus&&modalReturnFocus.isConnected)modalReturnFocus.focus();
+  if(modalReturnFocus&&modalReturnFocus.isConnected&&!modalReturnFocus.closest(".hidden"))modalReturnFocus.focus();
+  else document.getElementById(state.surfacePrefs.focus?"surfaceAdd":"addBtn").focus();
   modalReturnFocus=null;
 }
 document.getElementById("addBtn").addEventListener("click",()=>openModal(null));

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'habitflow-shell-v12';
+const CACHE_NAME = 'habitflow-shell-v13';
 const APP_SHELL = [
   '/',
   '/manifest.webmanifest',

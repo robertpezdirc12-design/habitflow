@@ -49,9 +49,26 @@ try{
   const getState=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('habitflow_v1')));
   async function addTemplate(name){await page.locator('#addBtn').click();await page.locator('#habitCatalog summary').evaluate(el=>{el.parentElement.open=true});await page.locator('#catalogResults button').filter({hasText:name}).click();await page.locator('#saveBtn').click();await page.locator('#overlay').waitFor({state:'hidden'});}
   await check('Empty mobile screen and service worker',async()=>{await page.goto(url);await page.evaluate(()=>navigator.serviceWorker.ready);await screenshot('mobile-empty');await audit('empty-dark');});
+  await check('First visit puts a real start action above the fold without adding demo data',async()=>{
+    for(const width of [320,390,1280]){
+      await page.setViewportSize({width,height:800});await page.evaluate(()=>scrollTo(0,0));
+      const box=await page.locator('#onboardingAdd').boundingBox();assert.ok(box&&box.y>=0&&box.y+box.height<800);
+      assert.equal(await page.locator('#todaySurfaces').isVisible(),false);
+      assert.equal(await page.locator('.view-controls').isVisible(),false);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    }
+    await screenshot('desktop-onboarding');
+    await page.locator('#onboardingAdd').click();await page.locator('#cancelBtn').click();
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'onboardingAdd');
+    const chooser=page.waitForEvent('filechooser');await page.locator('#onboardingImport').click();await chooser;
+    assert.equal(await page.evaluate(()=>state.habits.length),0);
+    await page.setViewportSize({width:390,height:844});await audit('onboarding-dark');
+  });
   await check('Create quantity, timer, avoidance and check habits through UI',async()=>{
     for(const name of ['Spij vodo','Umij zobe','Dan brez kajenja','Pojej zdrav obrok'])await addTemplate(name);
     assert.equal((await getState()).habits.length,4);
+    assert.equal(await page.locator('#emptyState').isVisible(),false);assert.equal(await page.locator('#todaySurfaces').isVisible(),true);
+    const main=await page.locator('#view-today').boundingBox(),surfaces=await page.locator('#todaySurfaces').boundingBox();assert.ok(main.y<surfaces.y);
   });
   await check('Ring view, quantity progress and persisted theme',async()=>{
     await page.locator('#layoutChoice').selectOption('rings');await page.locator('#accentChoice').selectOption('aurora');

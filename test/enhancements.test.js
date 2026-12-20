@@ -241,3 +241,15 @@ test('Pomodoro input normalization and portable backups bound runtime state',t=>
   w.pomodoroAction('toggle');const backup=w.portablePomodoro();assert.equal(backup.status,'paused');assert.equal(backup.deadline,0);assert.ok(backup.remainingMs>0);
   const merged=w.eval('mergeBackupData(state,normalizeState({pomodoro:{workMinutes:50}}))');assert.equal(merged.pomodoro.status,'running');assert.equal(merged.pomodoro.workMinutes,25);
 });
+test('onboarding distinguishes first visit from archive and restores editor focus',t=>{
+  const w=boot(t);assert.ok(w.document.body.classList.contains('first-visit'));
+  w.document.getElementById('onboardingAdd').focus();w.document.getElementById('onboardingAdd').click();
+  w.document.getElementById('cancelBtn').click();assert.equal(w.document.activeElement.id,'onboardingAdd');
+  w.document.getElementById('onboardingAdd').click();w.document.getElementById('fName').value='Prva navada';w.document.getElementById('saveBtn').click();
+  assert.equal(w.document.body.classList.contains('first-visit'),false);assert.equal(w.document.activeElement.id,'addBtn');
+  const archived=boot(t,{habits:[habit({archived:true})]});
+  assert.equal(archived.document.body.classList.contains('first-visit'),false);
+  assert.ok(archived.document.body.classList.contains('no-active-habits'));
+  assert.ok(archived.document.getElementById('emptyStateTitle').textContent.includes('arhivu'));
+  archived.document.querySelector('[data-restore-habit]').click();assert.equal(archived.document.body.classList.contains('no-active-habits'),false);
+});
