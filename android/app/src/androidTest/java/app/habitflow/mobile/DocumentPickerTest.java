@@ -31,7 +31,7 @@ public class DocumentPickerTest {
                     device.wait(Until.hasObject(By.pkg(Pattern.compile("com\\.(android|google\\.android)\\.documentsui"))), 15000));
                 device.pressBack();
                 assertTrue("Did not return to HabitFlow after cancelling",
-                    device.wait(Until.hasObject(By.pkg("app.habitflow.mobile"))), 10000));
+                    device.wait(Until.hasObject(By.pkg("app.habitflow.mobile")), 10000));
                 long deadline = System.currentTimeMillis() + 10000;
                 String result;
                 do {
