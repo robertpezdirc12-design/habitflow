@@ -9,10 +9,11 @@ import {tmpdir} from 'node:os';
 
 const artifacts=resolve('.cache/browser-tests');await mkdir(artifacts,{recursive:true});
 const root=resolve('dist');
+let workerRevision='';
 const server=createServer(async(req,res)=>{
   const file=resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://local').pathname==='/'?'/index.html':new URL(req.url,'http://local').pathname));
   if(!file.startsWith(root+'/')){res.writeHead(403).end();return;}
-  try{const bytes=await readFile(file);res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.png':'image/png','.webmanifest':'application/manifest+json'})[extname(file)]||'application/octet-stream');res.end(bytes);}catch{res.writeHead(404).end();}
+  try{let bytes=await readFile(file);if(file.endsWith('/sw.js')&&workerRevision)bytes=Buffer.from(bytes.toString().replace(/habitflow-shell-v[0-9]+/,match=>match+workerRevision));res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.png':'image/png','.webmanifest':'application/manifest+json'})[extname(file)]||'application/octet-stream');res.end(bytes);}catch{res.writeHead(404).end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const url=`http://127.0.0.1:${server.address().port}`;
@@ -244,6 +245,29 @@ try{
     assert.deepEqual((await getState()).logs,before);
     const manifest=await page.evaluate(async()=>await (await fetch('/manifest.webmanifest')).json());assert.equal(manifest.shortcuts.length,4);assert.equal(manifest.orientation,'any');
     await context.setOffline(false);
+  });
+  await check('Real service worker update waits for consent and retains saved habits',async()=>{
+    await page.goto(url+'/?view=today');await page.evaluate(()=>navigator.serviceWorker.ready);
+    await page.locator('#addBtn').click();await page.locator('#fName').fill('Neshranjen osnutek');
+    const before=(await getState()).logs;
+    workerRevision='-update-test';
+    await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();});
+    await page.waitForFunction(()=>!document.getElementById('updateNotice').classList.contains('hidden'));
+    assert.equal(await page.locator('#fName').inputValue(),'Neshranjen osnutek');
+    assert.equal(await page.locator('#overlay').isVisible(),true);
+    await page.locator('#cancelBtn').click();await audit('update-prompt');
+    page.removeAllListeners('dialog');page.once('dialog',d=>d.dismiss());
+    await page.locator('#applyUpdate').click();assert.equal(await page.locator('#updateNotice').isVisible(),true);
+    assert.ok(await page.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration()).waiting));
+    await page.locator('#dismissUpdate').click();assert.equal(await page.locator('#updateNotice').isVisible(),false);
+    await page.reload();await page.locator('#updateNotice').waitFor({state:'visible'});
+    page.on('dialog',d=>d.accept());
+    await Promise.all([page.waitForEvent('load'),page.locator('#applyUpdate').click()]);
+    await page.evaluate(()=>navigator.serviceWorker.ready);
+    assert.deepEqual((await getState()).logs,before);
+    assert.equal(await page.locator('#updateNotice').isVisible(),false);
+    assert.equal(await page.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration()).waiting),false);
+    await context.setOffline(true);await page.reload();assert.deepEqual((await getState()).logs,before);await context.setOffline(false);
   });
   await check('No uncaught browser errors',async()=>assert.deepEqual(pageErrors,[]));
   await check('WCAG A/AA automated scans',async()=>{const failed=a11y.filter(a=>a.violations.length);assert.equal(failed.length,0,JSON.stringify(failed));});

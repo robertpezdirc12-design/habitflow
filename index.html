@@ -468,6 +468,7 @@
   .surface-target{font-size:13px;color:var(--muted)}.surface-target progress{display:block;width:100%;margin-top:10px;accent-color:var(--accent)}
   .focus-mode .hero,.focus-mode .tabs,.focus-mode main,.focus-mode footer,.focus-mode .fab{display:none!important}
   .focus-mode .quick-panel{margin-top:24px}.focus-mode .surface-card{padding:20px}.focus-mode .surface-card h3{font-size:17px}
+  .update-notice{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:14px;margin:12px 0;border:1px solid var(--accent);border-radius:12px;background:var(--card)}.update-notice p{font-size:13px}.update-notice .surface-tools{margin:0}
   .platform-status{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin:12px 0}.platform-status span{background:var(--card);border:1px solid var(--line);padding:6px 9px;border-radius:20px}
   #installOverlay{z-index:95}.install-dialog{max-width:540px}.install-dialog li{margin:12px 0;line-height:1.6;font-size:14px}.install-dialog ol{padding-left:22px}.install-dialog p{font-size:13px;color:var(--muted);line-height:1.6;margin:10px 0}.install-dialog h4{margin-top:18px}.install-dialog button{min-height:44px}.install-dialog .modal-actions{position:sticky;bottom:0;background:var(--card);padding:10px 0}
   .wrap{padding-top:max(24px,env(safe-area-inset-top));padding-bottom:max(80px,calc(32px + env(safe-area-inset-bottom)))}
@@ -510,6 +511,10 @@
     <div class="msg" id="heroMsg" aria-live="polite"></div>
   </section>
 
+  <section id="updateNotice" class="update-notice hidden" aria-labelledby="updateTitle">
+    <div><strong id="updateTitle">Na voljo je nova različica</strong><p id="updateMessage" role="status">Shrani odprte vnose, nato posodobi. Shranjene navade ostanejo.</p></div>
+    <div class="surface-tools"><button id="applyUpdate" class="quick-btn">Posodobi</button><button id="dismissUpdate" class="quick-btn">Pozneje</button></div>
+  </section>
   <div class="platform-status" role="status"><span id="connectionStatus"></span><span>Podatki samo v tej napravi · brez samodejne sinhronizacije</span></div>
 
   <nav class="tabs" role="tablist" aria-label="Pogledi v HabitFlow">
@@ -2466,14 +2471,61 @@ document.getElementById("nativeInstall").addEventListener("click",async()=>{
 });
 window.addEventListener("online",updatePlatformStatus);window.addEventListener("offline",updatePlatformStatus);
 updatePlatformStatus();
+let updateRegistration=null,updateWorker=null,dismissedUpdateWorker=null,updateReloadRequested=false,updateReloaded=false;
+function offerAppUpdate(worker){
+  if(!worker||worker===dismissedUpdateWorker)return;
+  updateWorker=worker;
+  document.getElementById("updateNotice").classList.remove("hidden");
+}
+function watchAppUpdates(registration){
+  updateRegistration=registration;
+  if(registration.waiting)offerAppUpdate(registration.waiting);
+  registration.addEventListener("updatefound",()=>{
+    const worker=registration.installing;if(!worker)return;
+    worker.addEventListener("statechange",()=>{
+      if(worker.state==="installed"&&navigator.serviceWorker.controller)offerAppUpdate(registration.waiting||worker);
+    });
+  });
+}
+document.getElementById("dismissUpdate").addEventListener("click",()=>{
+  dismissedUpdateWorker=updateWorker;document.getElementById("updateNotice").classList.add("hidden");
+  document.getElementById("installBtn").focus();
+});
+document.getElementById("applyUpdate").addEventListener("click",()=>{
+  if(updateReloadRequested)return;
+  if(!confirm("Posodobim aplikacijo? Stran se bo znova naložila. Neshranjeni vnosi v urejevalniku bodo izgubljeni; shranjene navade in časovniki ostanejo."))return;
+  flushReflectionSave();updateReloadRequested=true;
+  const worker=updateRegistration?.waiting;
+  if(worker){
+    document.getElementById("applyUpdate").disabled=true;
+    document.getElementById("updateMessage").textContent="Posodabljanje …";
+    worker.postMessage({type:"ACTIVATE_UPDATE"});
+    setTimeout(()=>{
+      if(updateReloaded)return;
+      updateReloadRequested=false;document.getElementById("applyUpdate").disabled=false;
+      document.getElementById("updateMessage").textContent="Posodobitev še ni potrjena. Poskusi znova, ko boš pripravljen.";
+    },10000);
+  }else{updateReloaded=true;location.reload();}
+});
 if("serviceWorker" in navigator&&!isNativeAndroid()){
+  let hadController=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{
+    if(updateReloadRequested&&!updateReloaded){updateReloaded=true;location.reload();}
+    else if(hadController)offerAppUpdate(navigator.serviceWorker.controller);
+    hadController=true;
+  });
   window.addEventListener("load",async()=>{
     try{
-      await navigator.serviceWorker.register("/sw.js");await navigator.serviceWorker.ready;
+      const registration=await navigator.serviceWorker.register("/sw.js",{updateViaCache:"none"});watchAppUpdates(registration);
+      await navigator.serviceWorker.ready;
       offlineShellReady=!!(await caches.match('/'));updatePlatformStatus();
     }catch{offlineShellReady=false;updatePlatformStatus();}
   });
+  document.addEventListener("visibilitychange",()=>{
+    if(!document.hidden&&navigator.onLine)updateRegistration?.update().catch(()=>{});
+  });
 }
+
 function applyLaunchShortcut(){
   const params=new URLSearchParams(location.search),view=params.get("view");
   if(view==="pomodoro"){

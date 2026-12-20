@@ -112,3 +112,17 @@ migration, invalid/stale actions, direct quantities, timers across reload, categ
 filters, all six renderers, focus mode, platform help, offline shortcut navigation
 and automated accessibility scans. Installation UI is tested in Chromium; this does
 not validate native Safari/Windows installation prompts or physical phone behavior.
+
+## Consent-based PWA updates
+
+From shell v14 onward a newly installed service worker waits rather than activating
+immediately. The page offers **Posodobi** / **Pozneje**. Updating requires a second
+confirmation that unsaved editor input will be lost. Saved localStorage is not
+cleared. Reflection autosave is flushed before the requested reload. An activation
+from another tab offers a notice but never reloads this tab automatically.
+
+The real Chromium service-worker update test covers a waiting worker, preservation
+of an open editor draft until consent, cancelled/deferred updates, explicit reload,
+and retained saved logs on both online and offline reload. Native Android skips this
+PWA mechanism and still requires installation of a new APK. An already-open page
+from an older version must be reopened once to receive this new update UI.

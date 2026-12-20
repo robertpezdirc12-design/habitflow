@@ -253,3 +253,12 @@ test('onboarding distinguishes first visit from archive and restores editor focu
   assert.ok(archived.document.getElementById('emptyStateTitle').textContent.includes('arhivu'));
   archived.document.querySelector('[data-restore-habit]').click();assert.equal(archived.document.body.classList.contains('no-active-habits'),false);
 });
+test('update prompt can be deferred and cancelled without changing stored data',t=>{
+  const w=boot(t,{habits:[habit()]});const worker={};
+  w.offerAppUpdate(worker);assert.equal(w.document.getElementById('updateNotice').classList.contains('hidden'),false);
+  w.confirm=()=>false;w.document.getElementById('applyUpdate').click();assert.equal(w.eval('updateReloadRequested'),false);
+  w.document.getElementById('dismissUpdate').click();assert.equal(w.document.activeElement.id,'installBtn');
+  w.offerAppUpdate(worker);assert.equal(w.document.getElementById('updateNotice').classList.contains('hidden'),true);
+  w.offerAppUpdate({});assert.equal(w.document.getElementById('updateNotice').classList.contains('hidden'),false);
+  assert.equal(w.eval('state.habits.length'),1);
+});
