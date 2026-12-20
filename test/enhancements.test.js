@@ -1,0 +1,93 @@
+const {readFileSync}=require('node:fs');
+const {join}=require('node:path');
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {JSDOM,VirtualConsole}=require('jsdom');
+const html=readFileSync(join(__dirname,'..','index.html'),'utf8');
+function boot(t,backup){
+  const errors=[];const console=new VirtualConsole();console.on('jsdomError',e=>errors.push(e));
+  const dom=new JSDOM(html,{url:'https://habitflow.test',runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:console,beforeParse(w){
+    w.HTMLCanvasElement.prototype.getContext=()=>new Proxy({},{get:()=>()=>{}});
+    w.matchMedia=()=>({matches:false,addEventListener(){}});w.confirm=()=>true;
+    if(backup)w.localStorage.setItem('habitflow_v1',JSON.stringify(backup));
+  }});
+  t.after(()=>{dom.window.close();assert.equal(errors.length,0,errors.map(e=>e.message).join('\n'));});
+  return dom.window;
+}
+const habit=(extra={})=>({id:'walk',name:'Sprehod',icon:'🚶',color:'#6c8cff',target:'daily',createdAt:Date.now(),...extra});
+function change(w,id,value){const el=w.document.getElementById(id);el.value=value;el.dispatchEvent(new w.Event('change',{bubbles:true}));}
+function stored(w){return JSON.parse(w.localStorage.getItem('habitflow_v1'));}
+test('app boots, creates a timer from catalog and persists ring layout',async t=>{
+  const w=boot(t);const d=w.document;
+  d.getElementById('addBtn').click();d.querySelector('[data-catalog="3"]').click();
+  assert.equal(d.getElementById('fKind').value,'timer');d.getElementById('saveBtn').click();
+  await Promise.resolve();assert.equal(stored(w).habits[0].metricUnit,'min');
+  assert.ok(d.querySelector('[data-timer-action]'));
+  change(w,'layoutChoice','rings');assert.ok(d.getElementById('habitList').classList.contains('ring-grid'));
+  assert.equal(stored(w).viewMode,'rings');
+});
+test('avoid habit requires explicit confirmation and retains history after reload',t=>{
+  const w=boot(t,{habits:[habit({kind:'avoid'})],logs:{}}),d=w.document;
+  assert.equal(w.eval('isDone("walk",todayStr())'),false);
+  d.querySelector('#habitList [data-toggle]').click();
+  const data=stored(w),ds=w.eval('todayStr()');assert.equal(data.logs.walk[ds],true);assert.ok(data.completedAt.walk[ds]);
+  d.querySelector('#habitList [data-toggle]').click();assert.equal(stored(w).completedAt.walk[ds],undefined);
+});
+test('timer pauses, resumes, completes and survives persisted state',t=>{
+  const w=boot(t,{habits:[habit({kind:'timer',metricTarget:3,metricUnit:'min'})],logs:{}});
+  w.document.querySelector('[data-timer-action]').click();assert.ok(stored(w).timers.walk.start);
+  w.eval('state.timers.walk.start=Date.now()-65000');w.document.querySelector('[data-timer-action]').click();
+  assert.ok(stored(w).logs.walk[w.eval('todayStr()')]>=1);assert.equal(stored(w).timers.walk.start,0);
+  w.document.querySelector('[data-timer-action]').click();w.eval('state.timers.walk.start=Date.now()-180000;tickTimers()');
+  assert.equal(w.eval('isDone("walk",todayStr())'),true);assert.equal(stored(w).timers.walk.start,0);
+  const next=boot(t,stored(w));assert.equal(next.eval('isDone("walk",todayStr())'),true);
+});
+test('timer caps elapsed time at local midnight without crediting next day',t=>{
+  const w=boot(t);const seconds=w.eval('timerSeconds({date:"2026-01-01",seconds:0,start:new Date(2026,0,1,23,59).getTime()},new Date(2026,0,2,2).getTime())');
+  assert.equal(seconds,60);
+});
+test('old backups preserve logs and do not invent completion timestamps',t=>{
+  const w=boot(t,{habits:[habit()],logs:{walk:{'2026-01-01':true}}});
+  w.eval('save()');assert.equal(stored(w).logs.walk['2026-01-01'],true);assert.deepEqual(stored(w).completedAt.walk,{});
+  assert.equal(stored(w).habits[0].kind,'check');
+});
+test('insights honor skipped days, schedules and creation dates',t=>{
+  const w=boot(t);
+  w.eval('state=normalizeState({habits:[{id:"h",name:"Test",createdAt:new Date(2026,0,5).getTime(),target:"custom",weekdays:[1,2,3]}],logs:{h:{"2026-01-05":true}},skips:{h:{"2026-01-06":true}}})');
+  const result=w.eval('computeInsights(state.habits,"2026-01-01","2026-01-07")');
+  assert.equal(result.total,2);assert.equal(result.done,1);assert.equal(result.percent,50);
+});
+test('backup merge retains new settings and imported completion times without overwriting local entries',t=>{
+  const w=boot(t);const result=w.eval(`mergeBackupData(normalizeState({habits:[],viewMode:'rings'}),normalizeState({habits:[{id:'h',name:'Timer',kind:'timer',metricTarget:3}],logs:{h:{'2026-01-01':3}},completedAt:{h:{'2026-01-01':new Date(2026,0,1,10).getTime()}}}))`);
+  assert.equal(result.viewMode,'rings');assert.equal(result.habits[0].kind,'timer');assert.ok(result.completedAt.h['2026-01-01']);
+});
+test('empty states, filters, archive and reset remain usable',t=>{
+  const w=boot(t,{habits:[habit()]});const d=w.document;
+  change(w,'insightPeriod','all');d.querySelector('[data-edit]').click();d.getElementById('archiveBtn').click();
+  assert.equal(stored(w).habits[0].archived,true);assert.ok(d.getElementById('insightContent').textContent.includes('še ni'));
+  d.getElementById('resetBtn').click();assert.equal(stored(w).habits.length,0);
+  d.getElementById('addBtn').click();assert.equal(d.getElementById('fKind').value,'check');
+});
+test('import does not manufacture hours for historical confirmations',t=>{
+  const w=boot(t),ds=w.eval('todayStr()');
+  w.eval(`pendingImportData=normalizeState({habits:[{id:'imported',name:'Imported'}],logs:{imported:{[todayStr()]:true}}});finishImport('replace')`);
+  assert.equal(stored(w).logs.imported[ds],true);assert.equal(stored(w).completedAt.imported[ds],undefined);
+});
+test('new completion hours can be filtered by habit without losing data',t=>{
+  const w=boot(t,{habits:[habit()]});w.document.querySelector('#habitList [data-toggle]').click();
+  w.document.querySelector('[data-insight-id="walk"]').click();
+  assert.equal(w.document.getElementById('insightHabit').value,'walk');
+  assert.ok(w.document.querySelector('.hour-bars'));
+});
+test('note editor opens and saves inside the correct habit card',t=>{
+  const w=boot(t,{habits:[habit()]});const d=w.document;
+  d.querySelector('#habitList [data-note-toggle]').click();
+  assert.equal(d.querySelector('#habitList .note-editor').classList.contains('hidden'),false);
+  d.querySelector('#habitList textarea').value='Ohrani opombo';d.querySelector('#habitList [data-note-save]').click();
+  assert.equal(stored(w).notes.walk[w.eval('todayStr()')],'Ohrani opombo');
+});
+test('timer settlement caps displayed seconds at the goal',t=>{
+  const w=boot(t,{habits:[habit({kind:'timer',metricTarget:3,metricUnit:'min'})]});
+  w.eval('state.timers.walk={date:todayStr(),seconds:60,start:Date.now()-240000};settleTimer("walk");save()');
+  assert.equal(stored(w).timers.walk.seconds,180);assert.equal(stored(w).logs.walk[w.eval('todayStr()')],3);
+});

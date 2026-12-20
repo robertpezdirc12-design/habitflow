@@ -1,0 +1,151 @@
+import {chromium} from 'playwright-core';
+import packagedChromium,{inflate} from '@sparticuz/chromium';
+import AxeBuilder from '@axe-core/playwright';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile,mkdir,writeFile,access} from 'node:fs/promises';
+import {resolve,extname,join} from 'node:path';
+import {tmpdir} from 'node:os';
+
+const artifacts=resolve('.cache/browser-tests');await mkdir(artifacts,{recursive:true});
+const root=resolve('dist');
+const server=createServer(async(req,res)=>{
+  const file=resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://local').pathname==='/'?'/index.html':new URL(req.url,'http://local').pathname));
+  if(!file.startsWith(root+'/')){res.writeHead(403).end();return;}
+  try{const bytes=await readFile(file);res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.png':'image/png','.webmanifest':'application/manifest+json'})[extname(file)]||'application/octet-stream');res.end(bytes);}catch{res.writeHead(404).end();}
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const url=`http://127.0.0.1:${server.address().port}`;
+let browser;const results=[],pageErrors=[],a11y=[];
+async function check(name,fn){try{await fn();results.push({name,passed:true});console.log('PASS',name);}catch(e){results.push({name,passed:false,error:e.message});console.error('FAIL',name,e.message.slice(0,1800));}}
+try{
+  // The npm browser package bundles its Linux libraries; no apt/CDN downloads needed.
+  let executablePath=process.env.CHROMIUM_EXECUTABLE_PATH;
+  const env={...process.env};
+  if(!executablePath){
+    await inflate(resolve('node_modules/@sparticuz/chromium/bin/al2023.tar.br'));
+    executablePath=await packagedChromium.executablePath();
+    const fontDir=resolve('.cache/browser-fonts');await mkdir(fontDir,{recursive:true});
+    const fontFile=join(fontDir,'NotoColorEmoji.ttf');
+    try{await access(fontFile);}catch{
+      const response=await fetch('https://api.github.com/repos/googlefonts/noto-emoji/contents/fonts/NotoColorEmoji.ttf?ref=v2.047',{headers:{Accept:'application/vnd.github.raw+json'}});
+      if(!response.ok)throw new Error(`Emoji font download failed: ${response.status}`);
+      await writeFile(fontFile,Buffer.from(await response.arrayBuffer()));
+    }
+    await writeFile(join(fontDir,'fonts.conf'),`<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><dir>/usr/share/fonts</dir><dir>/usr/local/share/fonts</dir><dir>${join(tmpdir(),'fonts')}</dir><dir>${fontDir}</dir><cachedir>${fontDir}/cache</cachedir></fontconfig>`);
+    env.FONTCONFIG_PATH=fontDir;
+    env.LD_LIBRARY_PATH=[join(tmpdir(),'al2023/lib'),env.LD_LIBRARY_PATH].filter(Boolean).join(':');
+  }
+  browser=await chromium.launch({executablePath,env,args:['--no-sandbox','--disable-dev-shm-usage'],headless:true});
+  console.log('Browser:',browser.version());
+  const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,acceptDownloads:true,reducedMotion:'reduce'});
+  const page=await context.newPage();page.setDefaultTimeout(7000);
+  page.on('pageerror',e=>pageErrors.push(e.message));page.on('dialog',d=>d.accept());
+  const audit=async name=>{
+    const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
+    a11y.push({name,violations:result.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))});
+  };
+  const screenshot=async name=>{await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:join(artifacts,`${name}.png`),fullPage:true});};
+  const getState=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('habitflow_v1')));
+  async function addTemplate(name){await page.locator('#addBtn').click();await page.locator('#habitCatalog summary').evaluate(el=>{el.parentElement.open=true});await page.locator('#catalogResults button').filter({hasText:name}).click();await page.locator('#saveBtn').click();await page.locator('#overlay').waitFor({state:'hidden'});}
+  await check('Empty mobile screen and service worker',async()=>{await page.goto(url);await page.evaluate(()=>navigator.serviceWorker.ready);await screenshot('mobile-empty');await audit('empty-dark');});
+  await check('Create quantity, timer, avoidance and check habits through UI',async()=>{
+    for(const name of ['Spij vodo','Umij zobe','Dan brez kajenja','Pojej zdrav obrok'])await addTemplate(name);
+    assert.equal((await getState()).habits.length,4);
+  });
+  await check('Ring view, quantity progress and persisted theme',async()=>{
+    await page.locator('#layoutChoice').selectOption('rings');await page.locator('#accentChoice').selectOption('aurora');
+    const card=page.locator('#habitList .habit').filter({hasText:'Spij vodo'});
+    await card.locator('[data-value-input]').fill('4');await card.locator('[data-value-save]').click();
+    assert.equal(await card.locator('.habit-icon').evaluate(e=>e.style.getPropertyValue('--progress')),'180deg');
+    await page.reload();assert.equal(await page.locator('#layoutChoice').inputValue(),'rings');assert.equal(await page.locator('#accentChoice').inputValue(),'aurora');
+  });
+  await check('Timer runs, survives reload, pauses and reaches goal (accelerated clock)',async()=>{
+    await page.locator('[data-timer-action]').click();
+    await page.evaluate(()=>{const h=state.habits.find(h=>h.kind==='timer');state.timers[h.id].start=Date.now()-65000;save();});
+    await page.reload();await page.locator('[data-timer-action]').click();
+    let data=await getState();let h=data.habits.find(h=>h.kind==='timer');assert.equal(data.timers[h.id].start,0);
+    assert.ok(Object.values(data.logs[h.id])[0]>=1);
+    await page.locator('[data-timer-action]').click();
+    await page.evaluate(()=>{const h=state.habits.find(h=>h.kind==='timer');state.timers[h.id].start=Date.now()-180000;tickTimers();});
+    data=await getState();assert.equal(Object.values(data.logs[h.id])[0],3);assert.equal(data.timers[h.id].seconds,180);assert.equal(data.timers[h.id].start,0);
+  });
+  await check('Avoidance confirmation and note editing',async()=>{
+    const card=page.locator('#habitList .habit').filter({hasText:'Dan brez kajenja'});
+    await card.locator('[data-toggle]').click();await card.locator('[data-note-toggle]').click();
+    await card.locator('textarea').fill('Dan brez cigarete.');await card.locator('[data-note-save]').click();
+    const data=await getState(),h=data.habits.find(h=>h.kind==='avoid');assert.ok(Object.values(data.notes[h.id]).includes('Dan brez cigarete.'));
+  });
+  await check('Mobile layouts at 320, 390 and 768 px do not overflow',async()=>{
+    for(const width of [320,390,768]){
+      await page.setViewportSize({width,height:844});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Document overflow at ${width}px`);
+      const overflow=await page.locator('#habitList .habit').evaluateAll(cards=>cards.filter(c=>c.scrollWidth>c.clientWidth+1).map(c=>({name:c.querySelector('.habit-name').textContent,width:c.clientWidth,scroll:c.scrollWidth})));
+      assert.deepEqual(overflow,[],`Card overflow at ${width}px`);await screenshot(`mobile-rings-${width}`);
+    }
+    await page.setViewportSize({width:390,height:844});await audit('rings-aurora-dark');
+  });
+  await check('Statistics filters and real PNG download',async()=>{
+    await page.locator('[data-view="stats"]').click();await page.locator('#insightPeriod').selectOption('all');
+    const downloadPromise=page.waitForEvent('download');await page.locator('#shareStats').click();const download=await downloadPromise;
+    const path=join(artifacts,'stats-export.png');await download.saveAs(path);const bytes=await readFile(path);
+    assert.equal(bytes.subarray(1,4).toString(),'PNG');assert.equal(bytes.readUInt32BE(16),1200);assert.equal(bytes.readUInt32BE(20),630);
+    await screenshot('mobile-stats');await audit('stats-dark');
+  });
+  await check('JSON backup download and replacement import preserve new fields',async()=>{
+    const before=await getState(),event=page.waitForEvent('download');await page.locator('#exportBtn').click();const download=await event;
+    const path=join(artifacts,'backup.json');await download.saveAs(path);const backup=JSON.parse(await readFile(path,'utf8'));
+    assert.equal(backup.habits.length,before.habits.length);
+    await page.locator('#importFile').setInputFiles(path);await page.locator('#importReplace').click();
+    await page.locator('#importReviewOverlay').waitFor({state:'hidden'});
+    assert.deepEqual((await getState()).logs,before.logs);assert.equal((await getState()).habits.find(h=>h.kind==='timer').metricUnit,'min');
+  });
+  await check('Light theme, desktop and keyboard editor',async()=>{
+    await page.locator('#themeBtn').click();await page.setViewportSize({width:1440,height:1000});await screenshot('desktop-stats-light');await audit('stats-light');
+    await page.locator('[data-view="today"]').click();await page.locator('#layoutChoice').selectOption('list');await page.locator('#accentChoice').selectOption('default');
+    await screenshot('desktop-list-light');await audit('list-light');
+    await page.locator('#addBtn').click();await screenshot('editor-light');await audit('editor-light');
+    await page.keyboard.press('Escape');assert.ok(await page.locator('#addBtn').evaluate(e=>e===document.activeElement));
+  });
+  await check('Small-screen list, mobile editor and focus containment',async()=>{
+    await page.setViewportSize({width:320,height:740});
+    await page.locator('[data-view="today"]').click();await page.locator('#layoutChoice').selectOption('list');
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Small-screen list overflows');
+    const overflow=await page.locator('#habitList .habit').evaluateAll(cards=>cards.filter(c=>c.scrollWidth>c.clientWidth+1).map(c=>c.querySelector('.habit-name').textContent));
+    assert.deepEqual(overflow,[]);
+    await page.locator('#addBtn').click();await screenshot('mobile-editor');await audit('mobile-editor-light');
+    for(let i=0;i<30;i++){await page.keyboard.press('Tab');assert.ok(await page.evaluate(()=>!!document.activeElement.closest('#overlay')),'Focus escaped editor');}
+    await page.keyboard.press('Escape');
+  });
+  await check('Calendar history and reflection editing',async()=>{
+    await page.setViewportSize({width:390,height:844});await page.locator('[data-view="calendar"]').click();
+    const yesterday=await page.evaluate(()=>dstr(addDays(new Date(),-1)));
+    await page.locator('#historyDate').fill(yesterday);await page.locator('#historyDate').dispatchEvent('change');
+    const row=page.locator('.history-item').filter({hasText:'Spij vodo'});
+    await row.locator('[data-history-value]').fill('7');await row.locator('[data-history-save-value]').click();
+    await page.locator('[data-mood="4"]').click();await page.locator('#reflectionNote').fill('Uspešen preizkus dnevnika.');await page.locator('#saveReflection').click();
+    const data=await getState(),h=data.habits.find(h=>h.name==='Spij vodo');assert.equal(data.logs[h.id][yesterday],7);assert.equal(data.reflections[yesterday].mood,4);
+    assert.equal(data.completedAt[h.id][yesterday],undefined);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Calendar overflows');
+    await screenshot('mobile-calendar');await audit('calendar-light');
+  });
+  await check('Habit details, archive and restore retain history',async()=>{
+    await page.locator('[data-view="stats"]').click();await page.locator('[data-open-detail]').first().click();
+    await screenshot('mobile-detail');await audit('detail-light');await page.locator('#detailClose').click();
+    await page.locator('[data-view="today"]').click();await page.locator('[data-edit]').first().click();await page.locator('#archiveBtn').click();
+    assert.equal((await getState()).habits.filter(h=>h.archived).length,1);
+    await page.locator('#archivedPanel summary').click();await page.locator('[data-restore-habit]').click();
+    const data=await getState();assert.equal(data.habits.filter(h=>h.archived).length,0);assert.ok(Object.keys(data.logs[data.habits[0].id]).length>=2);
+    await page.locator('#layoutChoice').selectOption('rings');
+  });
+  await check('Offline reload serves cached application and retains habits',async()=>{
+    await page.evaluate(()=>navigator.serviceWorker.ready);await context.setOffline(true);await page.reload();
+    assert.equal(await page.locator('#habitList .habit').count(),4);await screenshot('offline');await context.setOffline(false);
+  });
+  await check('No uncaught browser errors',async()=>assert.deepEqual(pageErrors,[]));
+  await check('WCAG A/AA automated scans',async()=>{const failed=a11y.filter(a=>a.violations.length);assert.equal(failed.length,0,JSON.stringify(failed));});
+  await context.close();
+}catch(e){results.push({name:'Browser setup/run',passed:false,error:e.stack});console.error(e);}
+finally{await browser?.close();await new Promise(r=>server.close(r));await writeFile(join(artifacts,'report.json'),JSON.stringify({results,pageErrors,a11y},null,2));}
+console.log(`\n${results.filter(r=>r.passed).length}/${results.length} browser checks passed. Artifacts: ${artifacts}`);
+if(results.some(r=>!r.passed))process.exitCode=1;
