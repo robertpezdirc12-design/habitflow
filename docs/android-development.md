@@ -91,3 +91,23 @@ automatically. This behavior requires device testing and is not asserted by mock
 The npm test suite covers config/source assertions and mocked JavaScript bridge
 behavior, not Java compilation or a working document picker on Android. Chromium
 browser regressions continue to cover the unchanged web download path.
+
+## GitHub build verification
+
+`.github/workflows/validate.yml` runs web tests and a separate Android build on
+pushes to `main`/`arena/**` and pull requests to `main`. It provisions Java 21,
+Android API 36 and build-tools 36.0.0, refreshes canonical web assets, runs JVM
+tests and lint, and compiles both debug and instrumentation APKs. All third-party
+actions are pinned to commit SHAs; jobs have read-only repository permissions.
+
+A successful Android job uploads `habitflow-debug-<commit>` for seven days.
+Download it from the matching GitHub Actions run, unzip and install only on a test
+Android device. It is debug-signed, not a Play Store release. CI debug keys can
+change between runs, so upgrades may fail; **export your data before uninstalling**.
+A downloaded APK is not published automatically and does not update the PWA.
+Reports are separate artifacts. Failed jobs must be investigated before using an APK.
+
+This workflow compiles instrumentation tests but does NOT run them on an emulator.
+A green run confirms only its named checks, not native document-picker operation,
+background behavior or physical-device compatibility. GitHub Actions must be enabled
+and have available runner quota; workflow source alone is not evidence of a build.
