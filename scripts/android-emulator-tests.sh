@@ -38,7 +38,8 @@ run_restart_phase() {
   cat "$phase_log" >> "$log"
   if ! grep -Eq '^OK \(1 test\)' "$phase_log"; then
     echo "::error::Restart ${phase} phase did not pass its JUnit assertion."
-    tail -n 7 "$phase_log" | sed 's/^/::error::/'
+    grep -E 'Exception|AssertionError|expected:|but was:' "$phase_log" | head -n 4 | sed 's/^/::error::/' || true
+    tail -n 4 "$phase_log" | sed 's/^/::error::/'
     exit 1
   fi
 }

@@ -33,7 +33,9 @@ public class ProcessRestartTest {
                     "(() => { state=normalizeState({habits:[{id:'restart',name:'Čaj po ponovnem zagonu',icon:'📚',target:'daily',createdAt:Date.now()}]," +
                     "logs:{restart:{[todayStr()]:true}}});save(false);renderAll();pomodoroAction('toggle');" +
                     "return state.pomodoro.status==='running' && isDone('restart',todayStr()); })()"));
-                long deadline = Long.parseLong(evaluate(scenario, "state.pomodoro.deadline"));
+                Object rawDeadline = new JSONTokener(evaluate(scenario, "state.pomodoro.deadline")).nextValue();
+                assertTrue("WebView did not return a numeric deadline", rawDeadline instanceof Number);
+                long deadline = ((Number) rawDeadline).longValue();
                 String date = (String) new JSONTokener(evaluate(scenario, "todayStr()")).nextValue();
                 assertTrue(backup.edit().putLong("deadline", deadline).putString("date", date).commit());
             } else {
