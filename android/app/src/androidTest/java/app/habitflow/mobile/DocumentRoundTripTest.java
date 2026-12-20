@@ -8,6 +8,8 @@ import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.uiautomator.By;
+import androidx.test.uiautomator.BySelector;
+import androidx.test.uiautomator.StaleObjectException;
 import androidx.test.uiautomator.UiDevice;
 import androidx.test.uiautomator.UiObject2;
 import androidx.test.uiautomator.Until;
@@ -36,16 +38,25 @@ public class DocumentRoundTripTest {
         }
     }
 
-    private void downloads(UiDevice device) {
+    private void clickFresh(UiDevice device, BySelector selector) throws Exception {
+        for (int attempt = 0; attempt < 3; attempt++) {
+            device.waitForIdle();
+            UiObject2 control = device.wait(Until.findObject(selector), 10000);
+            assertNotNull("Missing picker control: " + selector, control);
+            try { control.click(); return; }
+            catch (StaleObjectException replacedDuringLayout) { Thread.sleep(250); }
+        }
+        fail("Picker control kept changing during layout: " + selector);
+    }
+
+    private void downloads(UiDevice device) throws Exception {
         assertTrue("DocumentsUI did not open", device.wait(Until.hasObject(
             By.pkg(Pattern.compile("com\\.(android|google\\.android)\\.documentsui"))), 15000));
-        UiObject2 menu = device.wait(Until.findObject(By.desc("Show roots")), 5000);
-        if (menu == null) menu = device.findObject(By.desc("Open navigation drawer"));
-        assertNotNull("DocumentsUI navigation drawer was unavailable", menu);
-        menu.click();
-        UiObject2 downloads = device.wait(Until.findObject(By.text("Downloads")), 5000);
-        assertNotNull("Downloads root was unavailable", downloads);
-        downloads.click();
+        device.waitForIdle();
+        BySelector menu = device.hasObject(By.desc("Show roots"))
+            ? By.desc("Show roots") : By.desc("Open navigation drawer");
+        clickFresh(device, menu);
+        clickFresh(device, By.text("Downloads"));
         device.waitForIdle();
     }
 
@@ -79,9 +90,7 @@ public class DocumentRoundTripTest {
                         JSONObject.quote(names[i]) + ").then(ok=>window.__writeResult=ok?'saved':'cancelled')" +
                         ".catch(error=>window.__writeResult='error: '+error.message);true");
                     downloads(device);
-                    UiObject2 save = device.wait(Until.findObject(By.text(Pattern.compile("(?i)save"))), 5000);
-                    assertNotNull("DocumentsUI Save button unavailable", save);
-                    save.click();
+                    clickFresh(device, By.text(Pattern.compile("(?i)save")));
                     assertTrue("Did not return from successful save", device.wait(Until.hasObject(By.pkg("app.habitflow.mobile")), 10000));
                     awaitTrue(scenario, "window.__writeResult==='saved'");
                     assertArrayEquals("Saved bytes differ for " + names[i], content[i], shell("cat /sdcard/Download/" + names[i]));
@@ -89,9 +98,7 @@ public class DocumentRoundTripTest {
                 // Empty only this disposable test state, then use the real HTML file input.
                 evaluate(scenario, "state=normalizeState({});save(false);renderAll();document.getElementById('importBtn').click();true");
                 downloads(device);
-                UiObject2 file = device.wait(Until.findObject(By.text(names[0])), 10000);
-                assertNotNull("Exported JSON not visible in Downloads", file);
-                file.click();
+                clickFresh(device, By.text(names[0]));
                 assertTrue("Did not return from file selection", device.wait(Until.hasObject(By.pkg("app.habitflow.mobile")), 10000));
                 awaitTrue(scenario, "document.getElementById('importReviewOverlay').classList.contains('open')");
                 assertEquals("0", evaluate(scenario, "state.habits.length"));
